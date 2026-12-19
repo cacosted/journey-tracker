@@ -7,6 +7,9 @@ import { isAvailableStatus } from "../data/statuses";
 import type { Encounter, ProgressStep, Route, Run, RunSettings } from "../data/types";
 import { BossRow } from "../routes/BossRow";
 import { EncounterRow } from "../routes/EncounterRow";
+import { useLanguage, useT } from "../lib/language";
+import { normalize, placeName, placeSearchText, pokemonSearchText } from "../lib/names";
+import { LanguageSelect } from "../ui/LanguageSelect";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { VersionSelect } from "../ui/VersionSelect";
 import { BoxView } from "./BoxView";
@@ -35,12 +38,14 @@ export function RunDetail() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorError, setEditorError] = useState("");
   const [customizations, setCustomizations] = useState(() => loadGameCustomizations());
+  const t = useT();
+  const language = useLanguage();
   const run = useMemo(() => runs.find((item) => item.id === runId), [runs, runId]);
   const game = run ? getCustomizedGame(run.gameSlug, run.version, customizations) : undefined;
   const editorGame = run ? getGameForEditor(run.gameSlug, customizations) : undefined;
 
   if (!run || !game) {
-    return <div className="run-missing"><h1>Run no encontrada</h1><Link to="/" className="button primary">Volver al inicio</Link></div>;
+    return <div className="run-missing"><h1>{t("Run no encontrada", "Run not found")}</h1><Link to="/" className="button primary">{t("Volver al inicio", "Back home")}</Link></div>;
   }
 
   const teamIds = getTeamIds(run);
@@ -126,9 +131,9 @@ export function RunDetail() {
   }
 
   function addCustomRoute(afterOrder: number) {
-    const name = window.prompt("Nombre de la nueva ubicación");
+    const name = window.prompt(t("Nombre de la nueva ubicación", "Name of the new location"));
     if (!name?.trim()) return;
-    const route: Route = { id: `custom-${generateId()}`, name: name.trim(), order: afterOrder + 0.5, encounters: "Ubicación personalizada", options: [], custom: true };
+    const route: Route = { id: `custom-${generateId()}`, name: name.trim(), order: afterOrder + 0.5, encounters: t("Ubicación personalizada", "Custom location"), options: [], custom: true };
     updateRun({ ...run!, customRoutes: [...(run!.customRoutes ?? []), route] });
   }
 
@@ -148,7 +153,7 @@ export function RunDetail() {
   function saveJourney(steps: ProgressStep[]) {
     const next = { ...customizations, [run!.gameSlug]: { steps } };
     if (!saveGameCustomizations(next)) {
-      setEditorError("No se pudieron guardar los cambios. Prueba con imágenes más pequeñas o libera espacio del navegador.");
+      setEditorError(t("No se pudieron guardar los cambios. Prueba con imágenes más pequeñas o libera espacio del navegador.", "The changes couldn't be saved. Try smaller pictures or free some browser storage."));
       return;
     }
     setCustomizations(next);
@@ -160,7 +165,7 @@ export function RunDetail() {
     const next = { ...customizations };
     delete next[run!.gameSlug];
     if (!saveGameCustomizations(next)) {
-      setEditorError("No se pudo restaurar el recorrido. Inténtalo de nuevo.");
+      setEditorError(t("No se pudo restaurar el recorrido. Inténtalo de nuevo.", "The journey couldn't be restored. Try again."));
       return;
     }
     setCustomizations(next);
@@ -175,7 +180,8 @@ export function RunDetail() {
     window.setTimeout(() => document.getElementById(`location-${routeId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }
 
-  const normalizedSearch = search.toLowerCase().trim();
+  // Places, Pokémon and bosses match in Spanish or English.
+  const normalizedSearch = normalize(search);
   const filteredSteps = visibleSteps.filter((step) => {
     if (filter === "routes" && step.kind !== "route") return false;
     if (filter === "bosses" && step.kind !== "boss") return false;
@@ -188,25 +194,30 @@ export function RunDetail() {
       if (routeFilter === "upcoming" && nextRoute && step.item.order < nextRoute.order) return false;
     }
     if (!normalizedSearch) return true;
-    if (step.kind === "boss") return `${step.item.name} ${step.item.location} ${step.item.team.map((member) => member.pokemonName).join(" ")}`.toLowerCase().includes(normalizedSearch);
+    if (step.kind === "boss") {
+      const team = step.item.team.map((member) => pokemonSearchText(member.pokemonName ?? "")).join(" ");
+      return `${normalize(step.item.name)} ${placeSearchText(step.item.location)} ${team}`.includes(normalizedSearch);
+    }
     const encounter = run.encounters.find((item) => item.routeId === step.item.id);
-    return `${step.item.name} ${encounter?.pokemonName ?? ""} ${encounter?.nickname ?? ""}`.toLowerCase().includes(normalizedSearch);
+    const pokemon = encounter?.pokemonName ? pokemonSearchText(encounter.pokemonName) : "";
+    return `${placeSearchText(step.item.name)} ${pokemon} ${normalize(encounter?.nickname ?? "")}`.includes(normalizedSearch);
   });
 
   return (
     <div className="run-shell">
       <header className="run-topbar">
-        <Link to="/" className="run-identity" title="Cargar y gestionar runs">
+        <Link to="/" className="run-identity" title={t("Cargar y gestionar runs", "Load and manage runs")}>
           <img src={game.logoUrl} alt={game.name} />
           <span><strong>{run.name}</strong><small>{game.name}</small></span>
         </Link>
-        <Link to="/" className="save-button" aria-label="Cargar y gestionar runs" title="Cargar y gestionar runs">▤</Link>
+        <Link to="/" className="save-button" aria-label={t("Cargar y gestionar runs", "Load and manage runs")} title={t("Cargar y gestionar runs", "Load and manage runs")}>▤</Link>
         <TeamBar encounters={run.encounters} teamIds={teamIds} onClear={() => updateRun({ ...run, teamIds: [] })} onAdd={() => setActiveTab("box")} onRemove={toggleTeam} onLocate={locateRoute} />
+        <LanguageSelect />
         <ThemeToggle />
-        <nav className="run-main-tabs" aria-label="Gestión de la run">
-          <button type="button" className={activeTab === "game" ? "active" : ""} onClick={() => setActiveTab("game")}>Juego</button>
+        <nav className="run-main-tabs" aria-label={t("Gestión de la run", "Run management")}>
+          <button type="button" className={activeTab === "game" ? "active" : ""} onClick={() => setActiveTab("game")}>{t("Juego", "Game")}</button>
           <button type="button" className={activeTab === "box" ? "active" : ""} onClick={() => setActiveTab("box")}>Box <span>{available}</span></button>
-          <button type="button" className={activeTab === "grave" ? "active" : ""} onClick={() => setActiveTab("grave")}>Grave <span>{dead}</span></button>
+          <button type="button" className={activeTab === "grave" ? "active" : ""} onClick={() => setActiveTab("grave")}>{t("Cementerio", "Grave")} <span>{dead}</span></button>
         </nav>
       </header>
 
@@ -215,25 +226,25 @@ export function RunDetail() {
           <>
             <div className="game-controls">
               <div className="game-filters">
-                {filter === "nuzlocke" && nextRoute && <button type="button" className="continue-button" onClick={() => locateRoute(nextRoute.id)}>Continuar en {nextRoute.name} <span>→</span></button>}
-                <div className="filter-tabs" role="tablist" aria-label="Filtrar recorrido">
-                  {([{ id: "nuzlocke", label: "Nuzlocke" }, { id: "routes", label: "Rutas" }, { id: "bosses", label: "Jefes" }, { id: "upcoming", label: "Próximos" }] as const).map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={filter === tab.id} className={filter === tab.id ? "active" : ""} onClick={() => setFilter(tab.id)}>{tab.label}</button>)}
+                {filter === "nuzlocke" && nextRoute && <button type="button" className="continue-button" onClick={() => locateRoute(nextRoute.id)}>{t("Continuar en", "Continue at")} {nextRoute.isStarter ? t("Inicial", "Starter") : placeName(nextRoute.name, language)} <span>→</span></button>}
+                <div className="filter-tabs" role="tablist" aria-label={t("Filtrar recorrido", "Filter the journey")}>
+                  {([{ id: "nuzlocke", label: "Nuzlocke" }, { id: "routes", label: t("Rutas", "Routes") }, { id: "bosses", label: t("Jefes", "Bosses") }, { id: "upcoming", label: t("Próximos", "Upcoming") }] as const).map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={filter === tab.id} className={filter === tab.id ? "active" : ""} onClick={() => setFilter(tab.id)}>{tab.label}</button>)}
                 </div>
-                {filter === "routes" && <div className="subfilters">{["all", "upcoming", "planned", "missed"].map((value) => <button type="button" key={value} className={routeFilter === value ? "active" : ""} onClick={() => setRouteFilter(value)}>{{ all: "Todas", upcoming: "Próximas", planned: "Planificadas", missed: "Perdidas" }[value]}</button>)}</div>}
-                {filter === "bosses" && <div className="subfilters">{[{ value: "all", label: "Todos" }, { value: "gym", label: "Gimnasios" }, { value: "elite-four", label: "Alto Mando" }, { value: "rival", label: "Rivales" }, { value: "evil-team", label: "Equipo villano" }, { value: "titan", label: "Titanes" }].map((item) => <button type="button" key={item.value} className={bossFilter === item.value ? "active" : ""} onClick={() => setBossFilter(item.value)}>{item.label}</button>)}</div>}
+                {filter === "routes" && <div className="subfilters">{["all", "upcoming", "planned", "missed"].map((value) => <button type="button" key={value} className={routeFilter === value ? "active" : ""} onClick={() => setRouteFilter(value)}>{{ all: t("Todas", "All"), upcoming: t("Próximas", "Upcoming"), planned: t("Planificadas", "Planned"), missed: t("Perdidas", "Missed") }[value]}</button>)}</div>}
+                {filter === "bosses" && <div className="subfilters">{[{ value: "all", label: t("Todos", "All") }, { value: "gym", label: t("Gimnasios", "Gyms") }, { value: "elite-four", label: t("Alto Mando", "Elite Four") }, { value: "rival", label: t("Rivales", "Rivals") }, { value: "evil-team", label: t("Equipo villano", "Villain team") }, { value: "titan", label: t("Titanes", "Titans") }].map((item) => <button type="button" key={item.value} className={bossFilter === item.value ? "active" : ""} onClick={() => setBossFilter(item.value)}>{item.label}</button>)}</div>}
               </div>
               <div className="game-tools">
                 <VersionSelect game={game} value={run.version} onChange={(version) => updateRun({ ...run, version })} />
-                <button type="button" className="settings-button" aria-label="Editar recorrido" title="Editar rutas, combates y sprites" onClick={() => { setEditorError(""); setEditorOpen(true); }}>EDITAR</button>
-                <button type="button" className="settings-button" aria-label="Abrir ajustes" title="Ajustes" onClick={() => setSettingsOpen(true)}>AJUSTES</button>
-                <input type="search" aria-label="Buscar en el recorrido" placeholder="Buscar…" value={search} onChange={(event) => setSearch(event.target.value)} />
+                <button type="button" className="settings-button" aria-label={t("Editar recorrido", "Edit the journey")} title={t("Editar rutas, combates y sprites", "Edit routes, battles and sprites")} onClick={() => { setEditorError(""); setEditorOpen(true); }}>{t("EDITAR", "EDIT")}</button>
+                <button type="button" className="settings-button" aria-label={t("Abrir ajustes", "Open settings")} title={t("Ajustes", "Settings")} onClick={() => setSettingsOpen(true)}>{t("AJUSTES", "SETTINGS")}</button>
+                <input type="search" aria-label={t("Buscar en el recorrido", "Search the journey")} placeholder={t("Buscar…", "Search…")} value={search} onChange={(event) => setSearch(event.target.value)} />
               </div>
             </div>
 
-            <div className="run-summary"><span>{available} disponibles</span><span>{dead} caídos</span><span>{run.defeatedBosses.length}/{game.bosses.length} jefes</span></div>
+            <div className="run-summary"><span>{t(`${available} disponibles`, `${available} available`)}</span><span>{t(`${dead} caídos`, `${dead} fainted`)}</span><span>{t(`${run.defeatedBosses.length}/${game.bosses.length} jefes`, `${run.defeatedBosses.length}/${game.bosses.length} bosses`)}</span></div>
 
-            {!game.dataAvailable && <div className="data-notice"><strong>Guía no disponible en nuzlocke.data para este juego.</strong><p>No se han inventado rutas ni equipos. Puedes añadir ubicaciones personalizadas.</p><button type="button" className="button primary" onClick={() => addCustomRoute(0)}>Añadir ubicación</button></div>}
-            {game.dataAvailable && filteredSteps.length === 0 && <div className="empty-state"><p>No hay ubicaciones ni jefes que coincidan con estos filtros.</p></div>}
+            {!game.dataAvailable && <div className="data-notice"><strong>{t("Guía no disponible en nuzlocke.data para este juego.", "nuzlocke.data has no guide for this game.")}</strong><p>{t("No se han inventado rutas ni equipos. Puedes añadir ubicaciones personalizadas.", "No routes or teams were made up. You can add custom locations.")}</p><button type="button" className="button primary" onClick={() => addCustomRoute(0)}>{t("Añadir ubicación", "Add a location")}</button></div>}
+            {game.dataAvailable && filteredSteps.length === 0 && <div className="empty-state"><p>{t("No hay ubicaciones ni jefes que coincidan con estos filtros.", "No locations or bosses match these filters.")}</p></div>}
 
             <div className="journey-list">
               {filteredSteps.map((step) => {
@@ -242,28 +253,28 @@ export function RunDetail() {
                 const encounter = run.encounters.find((item) => item.routeId === route.id);
                 const pokemon = encounter ? getPokemonKey(encounter) : undefined;
                 const dupe = Boolean(encounter && run.rules.dupesClause && run.encounters.some((item) => item.id !== encounter.id && getPokemonKey(item) === pokemon));
-                return <EncounterRow key={route.id} route={route} encounter={encounter} inTeam={encounter ? teamIds.includes(encounter.id) : false} teamFull={teamIds.length >= 6} dupe={dupe} settings={settings} starterType={run.starterType} onSelect={(pokemonName) => selectPokemon(route, pokemonName)} onPatch={(patch) => patchEncounter(route.id, patch)} onToggleTeam={() => encounter && toggleTeam(encounter.id)} onClear={() => clearEncounter(route.id)} onAddRoute={() => addCustomRoute(route.order)} onHide={() => hideRoute(route)} onStarterType={(starterType) => updateRun({ ...run, starterType })} />;
+                return <EncounterRow key={route.id} route={route} ownPokemon={game.ownPokemon} encounter={encounter} inTeam={encounter ? teamIds.includes(encounter.id) : false} teamFull={teamIds.length >= 6} dupe={dupe} settings={settings} starterType={run.starterType} onSelect={(pokemonName) => selectPokemon(route, pokemonName)} onPatch={(patch) => patchEncounter(route.id, patch)} onToggleTeam={() => encounter && toggleTeam(encounter.id)} onClear={() => clearEncounter(route.id)} onAddRoute={() => addCustomRoute(route.order)} onHide={() => hideRoute(route)} onStarterType={(starterType) => updateRun({ ...run, starterType })} />;
               })}
             </div>
           </>
         )}
 
         {activeTab === "box" && <BoxView encounters={run.encounters} routes={allRoutes} teamIds={teamIds} onPatch={patchEncounterById} onToggleTeam={toggleTeam} onEvolve={evolveEncounter} />}
-        {activeTab === "grave" && <GraveView encounters={run.encounters} routes={allRoutes} onRevive={(id) => patchEncounterById(id, { status: "alive", caught: true })} onEdit={(id, previous) => { const notes = window.prompt("Epitafio", previous); if (notes !== null) patchEncounterById(id, { death: { notes } }); }} />}
+        {activeTab === "grave" && <GraveView encounters={run.encounters} routes={allRoutes} onRevive={(id) => patchEncounterById(id, { status: "alive", caught: true })} onEdit={(id, previous) => { const notes = window.prompt(t("Epitafio", "Epitaph"), previous); if (notes !== null) patchEncounterById(id, { death: { notes } }); }} />}
       </main>
 
-      <footer className="run-footer">Rutas y equipos: <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noreferrer">nuzlocke.data</a> · Sprites: Pokémon Showdown, PokéAPI y Kyledove</footer>
+      <footer className="run-footer">{game.fangame ? <>{t("Rutas y equipos", "Routes and teams")}: <a href="https://cacosdex.web.app" target="_blank" rel="noreferrer">cacosdex</a> ({game.name})</> : <>{t("Rutas y equipos", "Routes and teams")}: <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noreferrer">nuzlocke.data</a></>} · Sprites: Pokémon Showdown, PokéAPI {t("y", "and")} Kyledove</footer>
 
       {settingsOpen && (
         <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
           <div className="modal settings-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header"><h2>Ajustes de la run</h2><button type="button" className="icon-action" aria-label="Cerrar ajustes" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <div className="modal-header"><h2>{t("Ajustes de la run", "Run settings")}</h2><button type="button" className="icon-action" aria-label={t("Cerrar ajustes", "Close settings")} onClick={() => setSettingsOpen(false)}>×</button></div>
             <div className="modal-body">
-              <label>Nombre de la run<input value={run.name} onChange={(event) => updateRun({ ...run, name: event.target.value })} /></label>
-              <label className="checkbox"><input type="checkbox" checked={settings.nicknames} onChange={(event) => updateSettings({ nicknames: event.target.checked })} /> Mostrar apodos en el recorrido</label>
-              <label className="checkbox"><input type="checkbox" checked={settings.levelCaps} onChange={(event) => updateSettings({ levelCaps: event.target.checked })} /> Mostrar level caps</label>
-              <label className="checkbox"><input type="checkbox" checked={settings.suggestions} onChange={(event) => updateSettings({ suggestions: event.target.checked })} /> Sugerir encuentros de cada ruta</label>
-              <button type="button" className="button" disabled={!run.hiddenRouteIds?.length} onClick={() => updateRun({ ...run, hiddenRouteIds: [] })}>Restaurar ubicaciones ocultas ({run.hiddenRouteIds?.length ?? 0})</button>
+              <label>{t("Nombre de la run", "Run name")}<input value={run.name} onChange={(event) => updateRun({ ...run, name: event.target.value })} /></label>
+              <label className="checkbox"><input type="checkbox" checked={settings.nicknames} onChange={(event) => updateSettings({ nicknames: event.target.checked })} /> {t("Mostrar apodos en el recorrido", "Show nicknames in the journey")}</label>
+              <label className="checkbox"><input type="checkbox" checked={settings.levelCaps} onChange={(event) => updateSettings({ levelCaps: event.target.checked })} /> {t("Mostrar level caps", "Show level caps")}</label>
+              <label className="checkbox"><input type="checkbox" checked={settings.suggestions} onChange={(event) => updateSettings({ suggestions: event.target.checked })} /> {t("Sugerir encuentros de cada ruta", "Suggest each route's encounters")}</label>
+              <button type="button" className="button" disabled={!run.hiddenRouteIds?.length} onClick={() => updateRun({ ...run, hiddenRouteIds: [] })}>{t("Restaurar ubicaciones ocultas", "Restore hidden locations")} ({run.hiddenRouteIds?.length ?? 0})</button>
             </div>
           </div>
         </div>

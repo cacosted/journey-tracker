@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatPokemonName, searchPokemonNames } from "../data/pokeapi";
+import { searchPokemonNames } from "../data/pokeapi";
+import { useLanguage, useT } from "../lib/language";
+import { normalize, placeName, pokemonName } from "../lib/names";
 import type { Route } from "../data/types";
 import { PokemonSprite } from "../ui/PokemonSprite";
 
 interface PokemonComboboxProps {
   route: Route;
+  ownPokemon?: string[];
   value?: string;
   suggestions: boolean;
   onSelect: (pokemon: string) => void;
 }
 
-export function PokemonCombobox({ route, value, suggestions, onSelect }: PokemonComboboxProps) {
-  const [query, setQuery] = useState(value ? formatPokemonName(value) : "");
+export function PokemonCombobox({ route, ownPokemon, value, suggestions, onSelect }: PokemonComboboxProps) {
+  const t = useT();
+  const language = useLanguage();
+  const [query, setQuery] = useState(value ? pokemonName(value, language) : "");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
-  const searching = query.trim().length > 0 && query.toLowerCase() !== formatPokemonName(value ?? "").toLowerCase();
+  const searching = query.trim().length > 0 && normalize(query) !== normalize(value ? pokemonName(value, language) : "");
 
   useEffect(() => {
-    setQuery(value ? formatPokemonName(value) : "");
-  }, [value]);
+    setQuery(value ? pokemonName(value, language) : "");
+  }, [value, language]);
 
   useEffect(() => {
     if (!open || !searching) {
@@ -28,7 +33,7 @@ export function PokemonCombobox({ route, value, suggestions, onSelect }: Pokemon
     }
     let cancelled = false;
     const timeout = window.setTimeout(() => {
-      searchPokemonNames(query).then((names) => {
+      searchPokemonNames(query, ownPokemon).then((names) => {
         if (!cancelled) setResults(names);
       }).catch(() => {
         if (!cancelled) setResults([]);
@@ -38,7 +43,7 @@ export function PokemonCombobox({ route, value, suggestions, onSelect }: Pokemon
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [open, query, searching]);
+  }, [open, query, searching, ownPokemon]);
 
   useEffect(() => {
     function close(event: MouseEvent) {
@@ -56,7 +61,7 @@ export function PokemonCombobox({ route, value, suggestions, onSelect }: Pokemon
 
   function select(pokemon: string) {
     onSelect(pokemon);
-    setQuery(formatPokemonName(pokemon));
+    setQuery(pokemonName(pokemon, language));
     setOpen(false);
   }
 
@@ -65,11 +70,11 @@ export function PokemonCombobox({ route, value, suggestions, onSelect }: Pokemon
       {value && !searching ? <PokemonSprite pokemon={value} className="combobox-sprite" /> : <span className="search-icon">⌕</span>}
       <input
         role="combobox"
-        aria-label={`${route.name}: buscar Pokémon`}
+        aria-label={`${placeName(route.name, language)}: ${t("buscar Pokémon", "search a Pokémon")}`}
         aria-expanded={open}
         aria-controls={`encounters-${route.id}`}
         value={query}
-        placeholder="Buscar encuentro"
+        placeholder={t("Buscar encuentro", "Search an encounter")}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -89,10 +94,10 @@ export function PokemonCombobox({ route, value, suggestions, onSelect }: Pokemon
           {options.map((pokemon) => (
             <button key={pokemon} type="button" role="option" aria-selected={pokemon === value} onClick={() => select(pokemon)}>
               <PokemonSprite pokemon={pokemon} />
-              <span>{formatPokemonName(pokemon)}</span>
+              <span>{pokemonName(pokemon, language)}</span>
             </button>
           ))}
-          {options.length === 0 && <p>{searching ? "Sin resultados" : "Escribe para buscar cualquier Pokémon"}</p>}
+          {options.length === 0 && <p>{searching ? t("Sin resultados", "No results") : t("Escribe para buscar cualquier Pokémon", "Type to search any Pokémon")}</p>}
         </div>
       )}
     </div>

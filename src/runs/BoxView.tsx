@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { fetchEvolutionOptions, formatPokemonName, getPokemonKey } from "../data/pokeapi";
+import { fetchEvolutionOptions, getPokemonKey } from "../data/pokeapi";
+import { natureName } from "../data/natures";
+import { useLanguage, useT } from "../lib/language";
+import { normalize, placeName, placeSearchText, pokemonName, pokemonSearchText } from "../lib/names";
 import { isAvailableStatus } from "../data/statuses";
 import type { Encounter, Route } from "../data/types";
 import { PokemonSprite } from "../ui/PokemonSprite";
@@ -17,10 +20,13 @@ export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, on
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("caught");
   const [minimal, setMinimal] = useState(false);
+  const t = useT();
   const available = encounters.filter((encounter) => isAvailableStatus(encounter.status));
   const filtered = available.filter((encounter) => {
     const route = routes.find((item) => item.id === encounter.routeId);
-    return `${getPokemonKey(encounter)} ${encounter.nickname ?? ""} ${route?.name ?? ""}`.toLowerCase().includes(search.toLowerCase());
+    // Spanish or English names alike.
+    const text = `${pokemonSearchText(getPokemonKey(encounter))} ${normalize(encounter.nickname ?? "")} ${route ? placeSearchText(route.name) : ""}`;
+    return text.includes(normalize(search));
   });
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "name") return getPokemonKey(a).localeCompare(getPokemonKey(b));
@@ -32,17 +38,17 @@ export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, on
   return (
     <section className="box-view">
       <div className="box-toolbar">
-        <div><span className="eyebrow">POKÉMON DISPONIBLES</span><strong>{available.length}</strong></div>
-        <input className="inline-input" type="search" placeholder="Buscar en Box" aria-label="Buscar en Box" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <select aria-label="Ordenar Box" value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="caught">Orden de captura</option>
-          <option value="location">Ubicación</option>
-          <option value="name">Nombre</option>
-          <option value="nature">Naturaleza</option>
+        <div><span className="eyebrow">{t("POKÉMON DISPONIBLES", "AVAILABLE POKÉMON")}</span><strong>{available.length}</strong></div>
+        <input className="inline-input" type="search" placeholder={t("Buscar en Box", "Search the Box")} aria-label={t("Buscar en Box", "Search the Box")} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <select aria-label={t("Ordenar Box", "Sort the Box")} value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="caught">{t("Orden de captura", "Order caught")}</option>
+          <option value="location">{t("Ubicación", "Location")}</option>
+          <option value="name">{t("Nombre", "Name")}</option>
+          <option value="nature">{t("Naturaleza", "Nature")}</option>
         </select>
-        <button type="button" className={`button small ${minimal ? "primary" : ""}`} onClick={() => setMinimal((value) => !value)}>{minimal ? "Mostrar detalles" : "Ocultar detalles"}</button>
+        <button type="button" className={`button small ${minimal ? "primary" : ""}`} onClick={() => setMinimal((value) => !value)}>{minimal ? t("Mostrar detalles", "Show details") : t("Ocultar detalles", "Hide details")}</button>
       </div>
-      {sorted.length === 0 ? <div className="empty-state"><p>{available.length ? "No hay Pokémon que coincidan con la búsqueda." : "Tu Box está vacía. Registra y marca un encuentro como atrapado."}</p></div> : (
+      {sorted.length === 0 ? <div className="empty-state"><p>{available.length ? t("No hay Pokémon que coincidan con la búsqueda.", "No Pokémon match the search.") : t("Tu Box está vacía. Registra y marca un encuentro como atrapado.", "Your Box is empty. Log an encounter and mark it as caught.")}</p></div> : (
         <div className={`box-grid ${minimal ? "minimal" : ""}`}>
           {sorted.map((encounter) => (
             <BoxCard key={encounter.id} encounter={encounter} route={routes.find((route) => route.id === encounter.routeId)} inTeam={teamIds.includes(encounter.id)} teamFull={teamIds.length >= 6} minimal={minimal} onPatch={(patch) => onPatch(encounter.id, patch)} onToggleTeam={() => onToggleTeam(encounter.id)} onEvolve={(pokemon) => onEvolve(encounter.id, pokemon)} />
@@ -64,6 +70,8 @@ function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggl
   onEvolve: (pokemon: string) => void;
 }) {
   const pokemon = getPokemonKey(encounter);
+  const t = useT();
+  const language = useLanguage();
   const [evolutions, setEvolutions] = useState<string[]>([]);
 
   async function evolve() {
@@ -74,18 +82,18 @@ function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggl
 
   return (
     <article className={`box-card ${inTeam ? "in-team" : ""}`}>
-      <div className="box-card-ribbon">{inTeam ? "EQUIPO" : "BOX"}</div>
+      <div className="box-card-ribbon">{inTeam ? t("EQUIPO", "TEAM") : "BOX"}</div>
       <PokemonSprite pokemon={pokemon} />
-      <h2>{encounter.nickname || formatPokemonName(pokemon)}</h2>
-      {encounter.nickname && <p className="box-species">{formatPokemonName(pokemon)}</p>}
-      {!minimal && <><p className="box-nature">{encounter.nature || "Sin naturaleza"}</p><p className="box-location">{route?.name || "Ubicación desconocida"}</p></>}
+      <h2>{encounter.nickname || pokemonName(pokemon, language)}</h2>
+      {encounter.nickname && <p className="box-species">{pokemonName(pokemon, language)}</p>}
+      {!minimal && <><p className="box-nature">{encounter.nature ? natureName(encounter.nature, language) : t("Sin naturaleza", "No nature")}</p><p className="box-location">{route ? placeName(route.name, language) : t("Ubicación desconocida", "Unknown location")}</p></>}
       <div className="box-actions">
-        <button type="button" className={`button tiny ${inTeam ? "primary" : ""}`} disabled={!inTeam && teamFull} onClick={onToggleTeam}>{inTeam ? "Quitar" : "Al equipo"}</button>
-        <button type="button" className="button tiny" onClick={evolve}>Evolucionar</button>
-        <button type="button" className="button tiny danger" onClick={() => onPatch({ status: "dead", caught: false })}>Muerto</button>
-        <button type="button" className="button tiny" onClick={() => onPatch({ status: "released", caught: false })}>Liberar</button>
+        <button type="button" className={`button tiny ${inTeam ? "primary" : ""}`} disabled={!inTeam && teamFull} onClick={onToggleTeam}>{inTeam ? t("Quitar", "Remove") : t("Al equipo", "To the team")}</button>
+        <button type="button" className="button tiny" onClick={evolve}>{t("Evolucionar", "Evolve")}</button>
+        <button type="button" className="button tiny danger" onClick={() => onPatch({ status: "dead", caught: false })}>{t("Muerto", "Fainted")}</button>
+        <button type="button" className="button tiny" onClick={() => onPatch({ status: "released", caught: false })}>{t("Liberar", "Release")}</button>
       </div>
-      {evolutions.length > 0 && <div className="box-evolutions">{evolutions.map((option) => <button type="button" key={option} onClick={() => { onEvolve(option); setEvolutions([]); }}><PokemonSprite pokemon={option} />{formatPokemonName(option)}</button>)}</div>}
+      {evolutions.length > 0 && <div className="box-evolutions">{evolutions.map((option) => <button type="button" key={option} onClick={() => { onEvolve(option); setEvolutions([]); }}><PokemonSprite pokemon={option} />{pokemonName(option, language)}</button>)}</div>}
     </article>
   );
 }

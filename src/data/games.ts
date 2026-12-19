@@ -1,3 +1,4 @@
+import fangamesJson from "./fangames.json";
 import leagueJson from "./league.json";
 import routeJson from "./routes.json";
 import type { Boss, BossPokemon, Game, GameSlug, ProgressStep, Route } from "./types";
@@ -29,10 +30,29 @@ interface ReferenceBoss {
   pokemon: ReferenceBossPokemon[];
 }
 
-const ROUTES = routeJson as Record<string, ReferenceRoute[]>;
-const LEAGUES = leagueJson as Record<string, Record<string, ReferenceBoss>>;
+interface FangameData {
+  slug: GameSlug;
+  name: string;
+  generation: number;
+  logo?: string;
+  routes: ReferenceRoute[];
+  league: Record<string, ReferenceBoss>;
+  pokemon: string[];
+}
 
-const LOGO_URLS: Record<GameSlug, string> = {
+// Fangames come from cacosdex (scripts/import-cacosdex.mjs) in nuzlocke.data's shape.
+const FANGAMES = fangamesJson as unknown as FangameData[];
+
+const ROUTES = {
+  ...(routeJson as Record<string, ReferenceRoute[]>),
+  ...Object.fromEntries(FANGAMES.map((game) => [game.slug, game.routes])),
+};
+const LEAGUES = {
+  ...(leagueJson as Record<string, Record<string, ReferenceBoss>>),
+  ...Object.fromEntries(FANGAMES.map((game) => [game.slug, game.league])),
+};
+
+const LOGO_URLS: Partial<Record<GameSlug, string>> = {
   "red-blue": "https://img.pokemondb.net/boxes/red.jpg",
   yellow: "https://img.pokemondb.net/boxes/yellow.jpg",
   "gold-silver": "https://img.pokemondb.net/boxes/gold.jpg",
@@ -74,6 +94,8 @@ interface GameDefinition {
   generation: number;
   routeKey?: string;
   leagueKey?: string;
+  fangame?: boolean;
+  logo?: string;
 }
 
 const DEFINITIONS: GameDefinition[] = [
@@ -98,6 +120,15 @@ const DEFINITIONS: GameDefinition[] = [
   { slug: "brilliant-diamond-shining-pearl", name: "Brilliant Diamond / Shining Pearl", generation: 8, routeKey: "bdsp", leagueKey: "bdsp" },
   { slug: "legends-arceus", name: "Legends: Arceus", generation: 8 },
   { slug: "scarlet-violet", name: "Scarlet / Violet", generation: 9, routeKey: "sc", leagueKey: "sv" },
+  ...FANGAMES.map((game) => ({
+    slug: game.slug,
+    name: game.name,
+    generation: game.generation,
+    routeKey: game.slug,
+    leagueKey: game.slug,
+    fangame: true,
+    logo: game.logo ? `${import.meta.env.BASE_URL}${game.logo}` : undefined,
+  })),
 ];
 
 function slugify(value: string): string {
@@ -168,7 +199,7 @@ function makeGame(definition: GameDefinition): Game {
     bosses.push(boss);
     steps.push({ kind: "boss", item: boss });
   });
-  const logoUrl = LOGO_URLS[definition.slug];
+  const logoUrl = definition.logo ?? LOGO_URLS[definition.slug];
 
   return {
     slug: definition.slug,
@@ -182,6 +213,8 @@ function makeGame(definition: GameDefinition): Game {
     bosses,
     steps,
     dataAvailable: source.length > 0,
+    fangame: definition.fangame,
+    ownPokemon: FANGAMES.find((game) => game.slug === definition.slug)?.pokemon,
   };
 }
 

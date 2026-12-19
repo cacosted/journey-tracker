@@ -90,7 +90,9 @@ export type GameSlug =
   | "sword-shield"
   | "brilliant-diamond-shining-pearl"
   | "legends-arceus"
-  | "scarlet-violet";
+  | "scarlet-violet"
+  | "boundless-black-2"
+  | "this-gym-of-mine";
 
 export type ProgressStep =
   | { kind: "route"; item: Route }
@@ -108,6 +110,10 @@ export interface Game {
   bosses: Boss[];
   steps: ProgressStep[];
   dataAvailable: boolean;
+  /** Fangames and ROM hacks (data from cacosdex). */
+  fangame?: boolean;
+  /** Pokémon only this game has (fangames), for the search. */
+  ownPokemon?: string[];
 }
 
 export interface GameCustomization {

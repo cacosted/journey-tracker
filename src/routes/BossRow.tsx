@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { formatPokemonName, getTrainerSpriteUrl } from "../data/pokeapi";
+import { getTrainerSpriteUrl } from "../data/pokeapi";
+import { useLanguage, useT } from "../lib/language";
+import { abilityName, itemName, moveName, placeName, pokemonName } from "../lib/names";
 import type { Boss } from "../data/types";
 import { PokemonSprite } from "../ui/PokemonSprite";
 
@@ -13,6 +15,8 @@ interface BossRowProps {
 
 export function BossRow({ boss, defeated, showLevelCap, starterType = "fire", onToggleDefeated }: BossRowProps) {
   const [expanded, setExpanded] = useState(false);
+  const t = useT();
+  const language = useLanguage();
   const team = boss.team.filter((member) => !member.starter || member.starter === starterType);
   const levelCap = team.length ? Math.max(...team.map((member) => member.level)) : boss.levelCap;
 
@@ -24,17 +28,17 @@ export function BossRow({ boss, defeated, showLevelCap, starterType = "fire", on
           <TrainerSprite boss={boss} />
           <span className="boss-heading">
             <span className="boss-name-row"><strong>{boss.name}</strong>{boss.speciality && <span className={`type-badge type-${boss.speciality}`}>{boss.speciality}</span>}</span>
-            <span className="boss-location">{boss.location}</span>
-            {boss.spriteCredit && <small>Sprite por {boss.spriteCredit}</small>}
+            <span className="boss-location">{placeName(boss.location, language)}</span>
+            {boss.spriteCredit && <small>{t("Sprite por", "Sprite by")} {boss.spriteCredit}</small>}
           </span>
         </button>
-        <div className="boss-mini-team" aria-label="Equipo rival">
+        <div className="boss-mini-team" aria-label={t("Equipo rival", "Opponent's team")}>
           {team.map((member, index) => <PokemonSprite key={`${member.pokemonName}-${index}`} pokemon={member.pokemonName ?? member.pokemonId ?? 0} />)}
         </div>
         {showLevelCap && levelCap !== undefined && <div className="boss-level-cap"><span>LEVEL CAP</span><strong>{levelCap}</strong></div>}
-        <button type="button" className={`boss-vs ${defeated ? "won" : ""}`} title={defeated ? "Marcar como pendiente" : "Marcar jefe vencido"} aria-label={defeated ? `Reactivar a ${boss.name}` : `Marcar a ${boss.name} como vencido`} onClick={onToggleDefeated}>{defeated ? "✓" : "VS"}</button>
+        <button type="button" className={`boss-vs ${defeated ? "won" : ""}`} title={defeated ? t("Marcar como pendiente", "Mark as pending") : t("Marcar jefe vencido", "Mark the boss as beaten")} aria-label={defeated ? t(`Reactivar a ${boss.name}`, `Undo beating ${boss.name}`) : t(`Marcar a ${boss.name} como vencido`, `Mark ${boss.name} as beaten`)} onClick={onToggleDefeated}>{defeated ? "✓" : "VS"}</button>
       </div>
-      {defeated && <span className="defeated-stamp">VENCIDO</span>}
+      {defeated && <span className="defeated-stamp">{t("VENCIDO", "BEATEN")}</span>}
       {expanded && (
         <div className="boss-details">
           {team.map((member, index) => {
@@ -42,20 +46,20 @@ export function BossRow({ boss, defeated, showLevelCap, starterType = "fire", on
             return (
               <div className="boss-pokemon-card" key={`${pokemon}-${index}`}>
                 <div className="boss-pokemon-top">
-                  <div><small>NIVEL</small><strong>{member.level}</strong></div>
+                  <div><small>{t("NIVEL", "LEVEL")}</small><strong>{member.level}</strong></div>
                   <PokemonSprite pokemon={pokemon} />
                 </div>
-                <h3>{formatPokemonName(pokemon)}</h3>
-                {member.ability && <p className="boss-ability">{formatPokemonName(member.ability)}</p>}
-                {member.item && <p className="boss-item">Objeto: {formatPokemonName(member.item)}</p>}
+                <h3>{pokemonName(pokemon, language)}</h3>
+                {member.ability && <p className="boss-ability">{abilityName(member.ability, language)}</p>}
+                {member.item && <p className="boss-item">{t("Objeto", "Item")}: {itemName(member.item, language)}</p>}
                 <div className="boss-moves">
-                  {(member.moves ?? []).map((move) => <span key={move}>{formatPokemonName(move)}</span>)}
+                  {(member.moves ?? []).map((move) => <span key={move}>{moveName(move, language)}</span>)}
                 </div>
                 {member.tera && <span className="tera-label">TERA {member.tera}</span>}
               </div>
             );
           })}
-          {team.length === 0 && <p>No hay datos del equipo para este combate.</p>}
+          {team.length === 0 && <p>{t("No hay datos del equipo para este combate.", "There is no team data for this battle.")}</p>}
         </div>
       )}
     </article>

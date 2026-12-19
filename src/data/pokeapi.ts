@@ -1,3 +1,5 @@
+import { fangameSprite, isFangameOnly } from "./fangameSprites";
+import { KNOWN_POKEMON, normalize, pokemonSearchText } from "../lib/names";
 import type { Encounter, PokeApiPokemon } from "./types";
 
 const CACHE_KEY = "journey-tracker.pokemon-cache";
@@ -38,6 +40,8 @@ export function getPokemonKey(encounter: Encounter): string {
 }
 
 export function getPokemonSpriteUrl(pokemon: number | string): string {
+  const own = typeof pokemon === "string" ? fangameSprite(pokemon) : undefined;
+  if (own) return own;
   if (typeof pokemon === "number" || /^\d+$/.test(pokemon)) {
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${pokemon}.gif`;
   }
@@ -96,13 +100,34 @@ export function fetchPokemonList(): Promise<string[]> {
   return pokemonListPromise;
 }
 
-export async function searchPokemonNames(query: string): Promise<string[]> {
-  const normalized = query.toLowerCase().trim().replace(/[ _]+/g, "-");
-  if (!normalized) return [];
-  const names = await fetchPokemonList();
-  return names
-    .filter((name) => name.includes(normalized))
-    .sort((a, b) => Number(!a.startsWith(normalized)) - Number(!b.startsWith(normalized)) || a.localeCompare(b))
+/**
+ * Pokémon whose Spanish or English name (or PokéAPI slug) contains the query: "pistola" finds
+ * nothing, "lanturn" and "chinchou" both work in either language. `extra` adds the current game's
+ * own Pokémon (fangames).
+ */
+export async function searchPokemonNames(query: string, extra: string[] = []): Promise<string[]> {
+  const words = normalize(query);
+  if (!words) return [];
+  let names: string[];
+  try {
+    names = await fetchPokemonList();
+  } catch {
+    names = [];
+  }
+  const all = [...new Set([...names, ...KNOWN_POKEMON.filter((slug) => !isFangameOnly(slug)), ...extra])];
+  const scored = all
+    .map((slug) => {
+      const text = pokemonSearchText(slug);
+      const index = text.indexOf(words);
+      if (index < 0) return null;
+      // Names that start with the query first, then the rest.
+      const starts = index === 0 || text.includes(` ${words}`) ? 0 : 1;
+      return { slug, starts };
+    })
+    .filter((item): item is { slug: string; starts: number } => item !== null);
+  return scored
+    .sort((a, b) => a.starts - b.starts || a.slug.length - b.slug.length || a.slug.localeCompare(b.slug))
+    .map((item) => item.slug)
     .slice(0, 16);
 }
 

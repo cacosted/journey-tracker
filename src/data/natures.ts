@@ -31,3 +31,42 @@ export const NATURES: Nature[] = [
   { name: "Serious" },
   { name: "Timid", up: "Spe", down: "Atk" },
 ];
+
+const SPANISH: Record<string, string> = {
+  Adamant: "Firme",
+  Bashful: "Tímida",
+  Bold: "Osada",
+  Brave: "Audaz",
+  Calm: "Serena",
+  Careful: "Cauta",
+  Docile: "Dócil",
+  Gentle: "Amable",
+  Hardy: "Fuerte",
+  Hasty: "Activa",
+  Impish: "Agitada",
+  Jolly: "Alegre",
+  Lax: "Floja",
+  Lonely: "Huraña",
+  Mild: "Afable",
+  Modest: "Modesta",
+  Naive: "Ingenua",
+  Naughty: "Pícara",
+  Quiet: "Mansa",
+  Quirky: "Rara",
+  Rash: "Alocada",
+  Relaxed: "Plácida",
+  Sassy: "Grosera",
+  Serious: "Seria",
+  Timid: "Miedosa",
+};
+
+const SPANISH_STATS: Record<string, string> = { Atk: "Ata", Def: "Def", SpA: "AtEsp", SpD: "DefEsp", Spe: "Vel" };
+
+/** Natures are saved by their English name; this is how they read in each language. */
+export function natureName(name: string, language: "es" | "en"): string {
+  return language === "es" ? (SPANISH[name] ?? name) : name;
+}
+
+export function statName(stat: string, language: "es" | "en"): string {
+  return language === "es" ? (SPANISH_STATS[stat] ?? stat) : stat;
+}

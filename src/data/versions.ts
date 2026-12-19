@@ -25,7 +25,7 @@ function logoUrl(id: string): string {
   return `https://img.pokemondb.net/boxes/${id}.jpg`;
 }
 
-export function getGameVersions(slug: GameSlug, name: string, defaultLogo: string): GameVersion[] {
+export function getGameVersions(slug: GameSlug, name: string, defaultLogo?: string): GameVersion[] {
   const ids = VERSION_IDS[slug];
   if (!ids) return [{ id: slug, name, logoUrl: defaultLogo }];
   return name.split(" / ").map((versionName, index) => ({

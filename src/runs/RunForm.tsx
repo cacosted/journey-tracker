@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import { GAMES } from "../data/games";
 import { generateId, loadRuns, saveRuns } from "../data/storage";
 import type { GameSlug, Run } from "../data/types";
+import { setGameKinds, showsGame, useGameKinds, type GameKinds } from "../lib/gameKinds";
+import { useT } from "../lib/language";
 import { VersionSelect } from "../ui/VersionSelect";
 
 export function RunForm() {
@@ -14,6 +16,17 @@ export function RunForm() {
   const [levelCap, setLevelCap] = useState(true);
   const [shinyClause, setShinyClause] = useState(false);
   const selectedGame = GAMES.find((game) => game.slug === gameSlug)!;
+  const t = useT();
+  const kinds = useGameKinds();
+  // Fangames first, then the official games, as cacosdex lists them.
+  const listed = [...GAMES.filter((game) => game.fangame), ...GAMES.filter((game) => !game.fangame)].filter(
+    (game) => game.slug === gameSlug || showsGame(kinds, game),
+  );
+  const KIND_LABELS: Record<GameKinds, string> = {
+    all: t("Todos", "All"),
+    official: t("Oficiales", "Official"),
+    fangames: "Fangames",
+  };
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -41,28 +54,37 @@ export function RunForm() {
 
   return (
     <div className="run-form">
-      <h1>Nueva run</h1>
+      <h1>{t("Nueva run", "New run")}</h1>
       <form onSubmit={handleSubmit}>
         <label>
-          Nombre de la run
+          {t("Nombre de la run", "Run name")}
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Nuzlocke loco de Cacosted"
+            placeholder={t("Ej. Nuzlocke loco de Cacosted", "E.g. Cacosted's crazy Nuzlocke")}
             required
           />
         </label>
 
-        <div className="game-select-label">Juego</div>
-        <div className="game-select-grid" role="radiogroup" aria-label="Juego">
-          {GAMES.map((game) => (
+        <div className="game-select-head">
+          <div className="game-select-label">{t("Juego", "Game")}</div>
+          <div className="game-kinds" role="radiogroup" aria-label={t("Juegos que se muestran", "Games shown")}>
+            {(Object.keys(KIND_LABELS) as GameKinds[]).map((kind) => (
+              <button key={kind} type="button" role="radio" aria-checked={kinds === kind} className={kinds === kind ? "active" : ""} onClick={() => setGameKinds(kind)}>
+                {KIND_LABELS[kind]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="game-select-grid" role="radiogroup" aria-label={t("Juego", "Game")}>
+          {listed.map((game) => (
             <button
               key={game.slug}
               type="button"
               role="radio"
               aria-checked={gameSlug === game.slug}
-              className={`game-card ${gameSlug === game.slug ? "selected" : ""}`}
+              className={`game-card ${gameSlug === game.slug ? "selected" : ""} ${game.fangame ? "fangame" : ""}`}
               onClick={() => {
                 setGameSlug(game.slug);
                 setVersion(game.versions[0].id);
@@ -70,12 +92,15 @@ export function RunForm() {
               title={game.name}
             >
               {game.logoUrl ? (
-                <img
-                  className="game-card-image"
-                  src={game.logoUrl}
-                  alt={game.name}
-                  loading="lazy"
-                />
+                <>
+                  <img
+                    className="game-card-image"
+                    src={game.logoUrl}
+                    alt={game.name}
+                    loading="lazy"
+                  />
+                  {game.fangame && <span className="game-card-name fangame-name">{game.name}</span>}
+                </>
               ) : (
                 <div
                   className="game-card-logo"
@@ -91,14 +116,14 @@ export function RunForm() {
         <VersionSelect game={selectedGame} value={version} onChange={setVersion} />
 
         <fieldset>
-          <legend>Reglas</legend>
+          <legend>{t("Reglas", "Rules")}</legend>
           <label className="checkbox">
             <input
               type="checkbox"
               checked={dupesClause}
               onChange={(e) => setDupesClause(e.target.checked)}
             />
-            Cláusula de repetidos (Dupes Clause)
+            {t("Cláusula de repetidos (Dupes Clause)", "Dupes Clause")}
           </label>
           <label className="checkbox">
             <input
@@ -114,13 +139,13 @@ export function RunForm() {
               checked={shinyClause}
               onChange={(e) => setShinyClause(e.target.checked)}
             />
-            Cláusula shiny
+            {t("Cláusula shiny", "Shiny Clause")}
           </label>
         </fieldset>
 
         <div className="form-actions">
           <button type="submit" className="button primary">
-            Crear run
+            {t("Crear run", "Create run")}
           </button>
         </div>
       </form>

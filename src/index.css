@@ -153,6 +153,15 @@ form fieldset { border: 2px solid var(--outline); padding: 16px; }
 form legend { padding: 0 8px; font-family: var(--font-pixel); }
 .form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
 .game-select-label { margin-bottom: 9px; font-weight: 750; }
+.game-select-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 9px; }
+.game-select-head .game-select-label { margin-bottom: 0; }
+.game-kinds { display: flex; gap: 6px; }
+.game-kinds button { padding: 4px 10px; border: 2px solid var(--outline); background: var(--surface); color: var(--text); cursor: pointer; font-size: .75rem; box-shadow: var(--shadow-sm); }
+.game-kinds button.active { background: var(--amber); color: #111516; }
+/* Fangame logos are wide: shown whole on a dark tile, with the game's name under them. */
+.game-card.fangame { display: flex; flex-direction: column; background: #111516; }
+.game-card.fangame .game-card-image { aspect-ratio: auto; height: auto; flex: 1; object-fit: contain; padding: 10px; image-rendering: auto; }
+.fangame-name { display: block; padding: 4px 6px 6px; color: #fff; font-family: var(--font-pixel); font-size: .5rem; line-height: 1.4; text-align: center; }
 .game-select-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .game-card { padding: 0; border: 3px solid var(--outline); background: var(--surface); cursor: pointer; box-shadow: var(--shadow-sm); overflow: hidden; }
 .game-card.selected { box-shadow: 0 0 0 3px var(--cyan), var(--shadow-sm); }
