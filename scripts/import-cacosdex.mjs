@@ -65,6 +65,202 @@ function group(className) {
   return "rival";
 }
 
+// Boundless Black 2's battles, by cacosdex trainer id, from the hack's docs
+// (https://magickappy.github.io/boundless-black-2/docs/): the Trainers tab tells which battles are
+// multi battles and who fights on the player's side, and the Venues tab has the first Pokémon
+// World Tournament. Each key is a boss of nuzlocke.data's Black 2 / White 2; its battles go there,
+// the optional ones of that stretch before it. `cap` is the hack's own level cap (Level caps tab),
+// `lines` tells the player's starter from the team ("rival": Hugh and Cheren take the starter that
+// beats the player's; "bianca": Bianca takes the one it beats, as in Black and White).
+const BOUNDLESS_STORY = {
+  r1: [{ boss: "Hugh", group: "rival", ids: ["pokemontrainer-rival", "pokemontrainer-rival-1", "pokemontrainer-rival-2"] }],
+  r2: [{ boss: "Hugh", group: "rival", ids: ["pokemontrainer-rival-3", "pokemontrainer-rival-4", "pokemontrainer-rival-5"] }],
+  "1n": [{ boss: "Cheren", group: "gym-leader", ids: ["leader-cheren"], cap: 15 }],
+  "2n": [
+    { boss: "Surge", group: "gym-leader", ids: ["lt-surge"] },
+    { boss: "Roxie", group: "gym-leader", ids: ["leader-roxie"], cap: 21 },
+  ],
+  "3n": [
+    { boss: "Dawn", group: "rival", ids: ["pokemontrainer-dawn"] },
+    { boss: "Burgh", group: "gym-leader", ids: ["leader-burgh"], cap: 28 },
+  ],
+  col1: [{ boss: "Colress", group: "evil-team", ids: ["pokemontrainer-colress"] }],
+  // A multi battle: Nate or Rosa fights on the player's side.
+  subway: [{ boss: "Ingo & Emmet", group: "rival", ids: ["subwayboss-ingo", "subwayboss-emmet"] }],
+  "4n": [
+    { boss: "Wattson", group: "gym-leader", ids: ["wattson-wattson"] },
+    { boss: "Valerie", group: "gym-leader", ids: ["leader-valerie"] },
+    { boss: "Elesa", group: "gym-leader", ids: ["leader-elesa"], cap: 34 },
+  ],
+  "5n": [
+    { boss: "Rood", group: "rival", ids: ["pokemontrainer-rood"] },
+    { boss: "Clemont", group: "gym-leader", ids: ["leader-clemont"] },
+    { boss: "Clay", group: "gym-leader", ids: ["leader-clay"], cap: 38 },
+  ],
+  // The Driftveil Tournament (Pokémon World Tournament). Hugh and Cheren on the Plasma Frigate in
+  // Driftveil fight on the player's side.
+  r3: [{ boss: "Hugh", group: "rival", ids: ["pokemontrainer-hugh", "pokemontrainer-hugh-1", "pokemontrainer-hugh-2"] }],
+  ch: [{ boss: "Cheren", group: "rival", ids: ["leader-cheren-2"] }],
+  col2: [{ boss: "Colress", group: "rival", ids: ["scientist-colress"] }],
+  "6c": [
+    { boss: "Korrina", group: "gym-leader", ids: ["leader-korrina"] },
+    { boss: "Skyla", group: "gym-leader", ids: ["leader-skyla"], cap: 45 },
+  ],
+  r4: [
+    {
+      boss: "Hugh",
+      group: "rival",
+      ids: ["pokemontrainer-rival-15", "pokemontrainer-rival-16", "pokemontrainer-rival-17"],
+      lines: "rival",
+    },
+  ],
+  // Lacunosa Town: Hugh fights on the player's side.
+  zinz1: [
+    { boss: "Misty", group: "gym-leader", ids: ["leader-misty"] },
+    { boss: "Zinzolin & Grunt", group: "evil-team", ids: ["teamplasma-zinzolin", "teamplasma-grunt-11"] },
+  ],
+  "7n": [
+    { boss: "Diantha", group: "champion", ids: ["champion-diantha"] },
+    { boss: "Drayden", group: "gym-leader", ids: ["leader-drayden"], cap: 53 },
+  ],
+  zinz2: [{ boss: "Zinzolin", group: "evil-team", ids: ["teamplasma-zinzolin-1"] }],
+  shad: [{ boss: "Shadow", group: "evil-team", ids: ["teamplasma-shadow"] }],
+  "8n": [
+    { boss: "Nessa", group: "gym-leader", ids: ["leader-nessa"] },
+    { boss: "Marlon", group: "gym-leader", ids: ["leader-marlon"], cap: 58 },
+  ],
+  // Plasma Frigate on Route 21: Hugh fights on the player's side.
+  zinz3: [{ boss: "Zinzolin & Grunt", group: "evil-team", ids: ["teamplasma-zinzolin-2", "teamplasma-grunt-16"] }],
+  zinz4: [{ boss: "Zinzolin", group: "evil-team", ids: ["teamplasma-zinzolin-3"] }],
+  col3: [{ boss: "Colress", group: "evil-team", ids: ["teamplasma-colress-1"] }],
+  ghetsis: [
+    { boss: "Ghetsis", group: "evil-team", ids: ["teamplasma-ghetsis"] },
+    { boss: "Leon", group: "champion", ids: ["champion-leon"] },
+  ],
+  r5: [
+    {
+      boss: "Hugh",
+      group: "rival",
+      ids: ["pokemontrainer-rival-27", "pokemontrainer-rival-28", "pokemontrainer-rival-29"],
+    },
+  ],
+  e1n: [{ boss: "Shauntal", group: "elite-four", ids: ["elitefour-shauntal"] }],
+  e2n: [{ boss: "Grimsley", group: "elite-four", ids: ["elitefour-grimsley"] }],
+  e3n: [{ boss: "Caitlin", group: "elite-four", ids: ["elitefour-caitlin"] }],
+  // nuzlocke.data lists Caitlin twice; the fourth room is Marshal's.
+  e4n: [{ boss: "Marshal", group: "elite-four", ids: ["elitefour-marshal"] }],
+  cn: [{ boss: "Iris", group: "champion", ids: ["champion-iris"], cap: 74 }],
+};
+
+// The post-game's battles (Unova, then Johto), sorted by level among the places. Left out: the
+// battles where these trainers fight on the player's side (Cheren in Pinwheel Forest, Silver and
+// Lyra, Calem), the Shadow on the Plasma Frigate in the Giant Chasm and the Striaton brothers
+// (the docs don't say which of their teams is fought).
+const BOUNDLESS_POSTGAME = [
+  { boss: "Cheren", group: "rival", ids: ["pokemontrainer-cheren", "pokemontrainer-cheren-1", "pokemontrainer-cheren-2"], lines: "rival" },
+  { boss: "Colress", group: "evil-team", ids: ["pokemontrainer-colress-1"] },
+  { boss: "Hugh", group: "rival", ids: ["pokemontrainer-rival-18", "pokemontrainer-rival-19", "pokemontrainer-rival-20"], lines: "rival" },
+  { boss: "Alder", group: "champion", ids: ["pokemontrainer-alder"] },
+  { boss: "Brycen", group: "gym-leader", ids: ["brycen-brycen"] },
+  { boss: "Shadow", group: "evil-team", ids: ["teamplasma-shadow-4"] },
+  { boss: "Shadow", group: "evil-team", ids: ["teamplasma-shadow-5"] },
+  { boss: "Shadow", group: "evil-team", ids: ["teamplasma-shadow-6"] },
+  { boss: "Hugh", group: "rival", ids: ["pokemontrainer-rival-9", "pokemontrainer-rival-10", "pokemontrainer-rival-11"] },
+  { boss: "Gladion", group: "rival", ids: ["pokemontrainer-gladion"] },
+  { boss: "Guzma & Plumeria", group: "evil-team", ids: ["teamskullboss-guzma", "teamskulladmin-plumeria"] },
+  { boss: "Bianca", group: "rival", ids: ["pokemontrainer-bianca-1", "pokemontrainer-bianca-2", "pokemontrainer-bianca-3"], lines: "bianca" },
+  { boss: "Lusamine", group: "evil-team", ids: ["aetherpresident-lusamine"] },
+  { boss: "Cyrus", group: "evil-team", ids: ["galacticboss-cyrus"] },
+  { boss: "Iono", group: "gym-leader", ids: ["leader-iono"] },
+  { boss: "Colress", group: "evil-team", ids: ["teamplasma-colress"] },
+  { boss: "Shauntal", group: "elite-four", ids: ["elitefour-shauntal-2"] },
+  { boss: "Grimsley", group: "elite-four", ids: ["elitefour-grimsley-2"] },
+  { boss: "Caitlin", group: "elite-four", ids: ["elitefour-caitlin-2"] },
+  { boss: "Marshal", group: "elite-four", ids: ["elitefour-marshal-2"] },
+  // N's Castle: the docs give five teams; this is the first (with Zekrom).
+  { boss: "N", group: "rival", ids: ["pokemontrainer-n"] },
+  { boss: "Lusamine", group: "evil-team", ids: ["motherbeast-lusamine"] },
+  { boss: "Iris", group: "champion", ids: ["champion-iris-2"] },
+  { boss: "Cynthia", group: "champion", ids: ["pokemontrainer-cynthia"] },
+  ...["abigail", "brent", "carleigh", "daneil", "elie", "frederick", "gail", "harmon", "iria", "jariel"].map((name) => ({
+    boss: name.charAt(0).toUpperCase() + name.slice(1),
+    group: "rival",
+    ids: [`bosstrainer-${name}`],
+  })),
+  { boss: "Eusine", group: "rival", ids: ["mysteryman-eusine"] },
+  { boss: "Chuck", group: "gym-leader", ids: ["leader-chuck"] },
+  { boss: "Jasmine", group: "gym-leader", ids: ["leader-jasmine"] },
+  { boss: "Thom & Kae", group: "rival", ids: ["doubleteam-thom-kae"] },
+  { boss: "Falkner", group: "gym-leader", ids: ["leader-falkner"] },
+  { boss: "Silver", group: "rival", ids: ["pokemontrainer-silver-1"] },
+  { boss: "Morty", group: "gym-leader", ids: ["leader-morty"] },
+  { boss: "Mable", group: "evil-team", ids: ["teamflareadmin-mable"] },
+  { boss: "Bugsy", group: "gym-leader", ids: ["leader-bugsy"] },
+  // Goldenrod City: the docs give Bryony two teams (Lv 88–90 and 92–94); this is the first.
+  { boss: "Bryony", group: "evil-team", ids: ["teamflareadmin-bryony"] },
+  { boss: "Xerosic", group: "evil-team", ids: ["teamflare-xerosic"] },
+  { boss: "Whitney", group: "gym-leader", ids: ["leader-whitney"] },
+  { boss: "Pryce", group: "gym-leader", ids: ["leader-pryce"] },
+  { boss: "Clair", group: "gym-leader", ids: ["leader-clair"] },
+  { boss: "Proton", group: "evil-team", ids: ["executive-proton"] },
+  { boss: "Lysandre", group: "evil-team", ids: ["teamflareboss-lysandre"] },
+  { boss: "AZ", group: "rival", ids: ["pokemontrainer-az"] },
+  { boss: "Silver", group: "rival", ids: ["pokemontrainer-silver-2"] },
+  { boss: "Cynthia", group: "champion", ids: ["pokemontrainer-cynthia-1"] },
+  { boss: "Will", group: "elite-four", ids: ["elitefour-will"] },
+  { boss: "Koga", group: "elite-four", ids: ["elitefour-koga"] },
+  { boss: "Bruno", group: "elite-four", ids: ["elitefour-bruno"] },
+  { boss: "Karen", group: "elite-four", ids: ["elitefour-karen"] },
+  { boss: "Lance", group: "champion", ids: ["champion-lance"] },
+  { boss: "Red", group: "champion", ids: ["pokemontrainer-red"] },
+  { boss: "Hilda", group: "rival", ids: ["pokemontrainer-hilda"] },
+  { boss: "Hilbert", group: "rival", ids: ["pokemontrainer-hilbert"] },
+];
+
+// Bianca takes the starter the player's beats (Black and White).
+const BIANCA_LINES = {
+  grass: ["oshawott", "dewott", "samurott"],
+  fire: ["snivy", "servine", "serperior"],
+  water: ["tepig", "pignite", "emboar"],
+};
+
+// One Boundless Black 2 battle of BOUNDLESS_STORY or BOUNDLESS_POSTGAME, in nuzlocke.data's shape.
+function boundlessBattle(spec, trainers, pokemonSlug, moveSlug, abilitySlug, itemSlug, placeName, slug) {
+  const pokemon = [];
+  let place;
+  for (const id of spec.ids) {
+    const trainer = trainers.get(id);
+    if (!trainer) throw new Error(`Boundless Black 2: cacosdex has no trainer ${id} (${spec.boss})`);
+    place ??= trainer.places[0];
+    const names = trainer.pokemon.map((member) => pokemonSlug(member.pokemon));
+    let starter = variant(trainer.variant).starter;
+    if (!starter && spec.lines) {
+      const lines = spec.lines === "bianca" ? BIANCA_LINES : RIVAL_LINES;
+      starter = Object.keys(lines).find((type) => lines[type].some((name) => names.includes(name)));
+      if (!starter) throw new Error(`Boundless Black 2: no starter line in ${id}`);
+    }
+    for (const member of trainer.pokemon) {
+      const name = pokemonSlug(member.pokemon);
+      if (!name) throw new Error(`Boundless Black 2: unknown Pokémon ${member.pokemon} in ${id}`);
+      pokemon.push({
+        name,
+        level: String(member.level),
+        moves: member.moves.map((move) => moveSlug.get(move)).filter(Boolean),
+        ability: abilitySlug.get(member.ability),
+        held: member.item ? itemSlug.get(member.item) : undefined,
+        starter,
+      });
+    }
+  }
+  const value = `${slug}-${spec.ids[0]}`;
+  return {
+    value,
+    level: Math.max(...pokemon.map((member) => Number(member.level))),
+    boss: { name: spec.boss, pokemon, ...(spec.cap ? { levelCap: spec.cap } : {}) },
+    step: { type: "gym", name: placeName.get(place) ?? spec.boss, value, group: spec.group, boss: spec.boss },
+  };
+}
+
 // "Battle 2 · if you chose Snivy" => { battle: 2, starter: "grass", challenge: false, other }
 function variant(text) {
   const parts = (text ?? "").split(" · ").filter(Boolean);
@@ -190,9 +386,17 @@ function makeFangame(slug) {
   };
 
   if (slug === "boundless-black-2") {
-    // Black 2's story order (nuzlocke.data), with the hack's encounters and teams.
+    // Black 2's story order (nuzlocke.data), with the hack's encounters and the battles of
+    // BOUNDLESS_STORY in place of nuzlocke.data's; the post-game (Unova and Johto) after it, by level.
+    const trainers = new Map(en.trainers.map((trainer) => [trainer.id, trainer]));
+    const pushBoundless = (spec) => {
+      const battle = boundlessBattle(spec, trainers, pokemonSlug, moveSlug, abilitySlug, itemSlug, placeName, slug);
+      league[battle.value] = battle.boss;
+      steps.push(battle.step);
+      return battle;
+    };
     const backbone = read(join(ROOT, "src/data/routes.json")).b2w2;
-    let topLevel = 0;
+    const missing = new Set(Object.keys(BOUNDLESS_STORY));
     for (const entry of backbone) {
       if (entry.type === "route") {
         if (entry.name === "Starter") {
@@ -205,32 +409,23 @@ function makeFangame(slug) {
         steps.push({ type: "route", name: entry.name, encounters });
         continue;
       }
-      // nuzlocke.data lists Caitlin twice; the fourth room is Marshal's.
-      const wanted = entry.value === "e4n" ? "Marshal" : (entry.boss ?? "").split(" & ")[0];
-      const candidates = battles.filter((item) => !usedBattles.has(item) && item.name === wanted);
-      // The battle fought where the guide says (Driftveil Tournament => Driftveil City), else the next one.
-      const town = entry.name.split(" ")[0];
-      // A post-game rematch fought in the same place is no story battle: keep levels near the
-      // story's highest so far.
-      const fits = (item) => item.level >= topLevel - 10 && item.level <= topLevel + 20;
-      const battle =
-        candidates.find((item) => fits(item) && (placeName.get(item.place) ?? "").split(" ")[0] === town) ??
-        candidates.find(fits);
-      if (battle) {
-        pushBattle(battle, entry.name);
-        topLevel = Math.max(topLevel, battle.level);
-      }
+      const specs = BOUNDLESS_STORY[entry.value];
+      if (!specs) throw new Error(`Boundless Black 2: no battles for nuzlocke.data's ${entry.value} (${entry.boss})`);
+      missing.delete(entry.value);
+      for (const spec of specs) pushBoundless(spec);
     }
+    if (missing.size) throw new Error(`Boundless Black 2: ${[...missing].join(", ")} not in nuzlocke.data's B2W2`);
     // Then everything else (post-game Unova, Johto), by level.
     const rest = [
       ...routes.filter((route) => !usedRoutes.has(route.slug)).map((route) => ({ level: route.level, route })),
-      ...battles
-        .filter((battle) => !usedBattles.has(battle) && /Leader|Elite Four|Champion/.test(battle.className))
-        .map((battle) => ({ level: battle.level + 0.5, battle })),
+      ...BOUNDLESS_POSTGAME.map((spec) => {
+        const battle = boundlessBattle(spec, trainers, pokemonSlug, moveSlug, abilitySlug, itemSlug, placeName, slug);
+        return { level: battle.level + 0.5, spec };
+      }),
     ].sort((a, b) => a.level - b.level);
     for (const item of rest) {
       if (item.route) pushRoute(item.route);
-      else pushBattle(item.battle);
+      else pushBoundless(item.spec);
     }
   } else {
     // The game's own order of places; bosses where they're fought.
@@ -262,6 +457,36 @@ function makeFangame(slug) {
 }
 
 const fangames = FANGAMES.filter((slug) => existsSync(join(DATA, "es", "game", `${slug}.json`))).map(makeFangame);
+
+// Runs keep the bosses they beat by id: when a boss's id changes, the old id goes in its aliases
+// so the app still counts it as beaten (the same trainer: same name, same highest level, and the
+// old team's Pokémon all in the new one).
+const previousFile = join(ROOT, "src/data/fangames.json");
+const previous = existsSync(previousFile) && readFileSync(previousFile, "utf8").trim() ? JSON.parse(readFileSync(previousFile, "utf8")) : [];
+for (const game of fangames) {
+  const before = previous.find((item) => item.slug === game.slug);
+  if (!before) continue;
+  const highest = (boss) => Math.max(0, ...boss.pokemon.map((member) => Number(member.level)));
+  const claimed = new Set();
+  for (const [value, boss] of Object.entries(game.league)) {
+    const aliases = new Set();
+    for (const [oldValue, oldBoss] of Object.entries(before.league)) {
+      if (oldValue === value || claimed.has(oldValue) || game.league[oldValue]) continue;
+      const names = new Set(boss.pokemon.map((member) => member.name));
+      const same =
+        oldBoss.name === boss.name &&
+        highest(oldBoss) === highest(boss) &&
+        oldBoss.pokemon.every((member) => names.has(member.name));
+      if (same) {
+        claimed.add(oldValue);
+        aliases.add(oldValue);
+        for (const alias of oldBoss.aliases ?? []) aliases.add(alias);
+      }
+    }
+    for (const alias of before.league[value]?.aliases ?? []) aliases.add(alias);
+    if (aliases.size) boss.aliases = [...aliases];
+  }
+}
 
 writeFileSync(join(ROOT, "src/data/names.json"), JSON.stringify(names));
 writeFileSync(join(ROOT, "src/data/fangames.json"), JSON.stringify(fangames));

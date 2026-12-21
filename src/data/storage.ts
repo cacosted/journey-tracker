@@ -1,3 +1,5 @@
+import { getCustomizedGame } from "./customizations";
+import { rescueRun } from "./rescue";
 import type { GameCustomizations, Run, RunSettings } from "./types";
 
 const RUNS_KEY = "journey-tracker.runs";
@@ -24,7 +26,12 @@ export function saveGameCustomizations(customizations: GameCustomizations): bool
 export function loadRuns(): Run[] {
   try {
     const raw = localStorage.getItem(RUNS_KEY);
-    return raw ? (JSON.parse(raw) as Run[]) : [];
+    const runs = raw ? (JSON.parse(raw) as Run[]) : [];
+    const customizations = loadGameCustomizations();
+    return runs.map((run) => {
+      const game = getCustomizedGame(run.gameSlug, run.version, customizations);
+      return game ? rescueRun(run, game) : run;
+    });
   } catch {
     return [];
   }

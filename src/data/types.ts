@@ -55,6 +55,10 @@ export interface Boss {
   type: "gym" | "elite-four" | "rival" | "evil-team" | "champion" | "titan";
   order: number;
   levelCap?: number;
+  /** The game's own level cap until this boss is beaten (fangames that have one). */
+  gameLevelCap?: number;
+  /** Ids this boss had in older data: runs that beat it under one of them still count it. */
+  aliases?: string[];
   trainerSprite?: string;
   image?: string;
   spriteCredit?: string;

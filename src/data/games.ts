@@ -25,6 +25,10 @@ interface ReferenceBossPokemon {
 
 interface ReferenceBoss {
   name: string;
+  /** The game's own level cap until this boss is beaten (fangames that have one). */
+  levelCap?: number;
+  /** Ids this boss had in older data, so runs that beat it still count it. */
+  aliases?: string[];
   speciality?: string;
   img?: { src?: string; author?: string } | string;
   pokemon: ReferenceBossPokemon[];
@@ -183,7 +187,9 @@ function makeGame(definition: GameDefinition): Game {
       location: entry.name,
       type: bossType(entry.group),
       order,
-      levelCap: levels.length ? Math.max(...levels) : undefined,
+      levelCap: data?.levelCap ?? (levels.length ? Math.max(...levels) : undefined),
+      gameLevelCap: data?.levelCap,
+      aliases: data?.aliases?.map((value) => `${definition.slug}-boss-${value}`),
       trainerSprite: slugify(data?.name ?? entry.boss ?? "").replace(/-/g, ""),
       image: image?.src?.startsWith("/leaders/") ? `/trainers${image.src}.webp` : undefined,
       spriteCredit: image?.author,

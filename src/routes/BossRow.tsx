@@ -18,7 +18,7 @@ export function BossRow({ boss, defeated, showLevelCap, starterType = "fire", on
   const t = useT();
   const language = useLanguage();
   const team = boss.team.filter((member) => !member.starter || member.starter === starterType);
-  const levelCap = team.length ? Math.max(...team.map((member) => member.level)) : boss.levelCap;
+  const levelCap = boss.gameLevelCap ?? (team.length ? Math.max(...team.map((member) => member.level)) : boss.levelCap);
 
   return (
     <article className={`boss-line ${defeated ? "defeated" : ""} ${expanded ? "expanded" : ""}`}>
