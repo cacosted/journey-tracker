@@ -232,6 +232,25 @@ const BOUNDLESS_POSTGAME = [
   { boss: "Hilbert", group: "rival", ids: ["pokemontrainer-hilbert"] },
 ];
 
+// Trainer pictures: the app looks up Showdown's by the boss's name; these have another name there,
+// and the Boss Trainers, the hack's own characters, have none (their pictures, from the hack's
+// docs, are in public/fangames/boundless-black-2/trainers/).
+const BOUNDLESS_SPRITES = {
+  Surge: "ltsurge",
+  "Ingo & Emmet": "ingo",
+  "Zinzolin & Grunt": "zinzolin",
+  "Guzma & Plumeria": "guzma",
+  Shadow: "shadowtriad",
+  "Thom & Kae": "doubleteam",
+};
+const BOUNDLESS_IMAGES = ["Abigail", "Brent", "Carleigh", "Daneil", "Elie", "Frederick", "Gail", "Harmon", "Iria", "Jariel"];
+
+function boundlessImage(name) {
+  const path = `fangames/boundless-black-2/trainers/${name.toLowerCase()}.png`;
+  if (!existsSync(join(ROOT, "public", path))) throw new Error(`Boundless Black 2: no picture ${path}`);
+  return path;
+}
+
 // One Boundless Black 2 battle of BOUNDLESS_STORY or BOUNDLESS_POSTGAME, in nuzlocke.data's shape.
 function boundlessBattle(spec, trainers, pokemonSlug, moveSlug, abilitySlug, itemSlug, placeName, slug) {
   const find = (ref) => {
@@ -315,7 +334,14 @@ function boundlessBattle(spec, trainers, pokemonSlug, moveSlug, abilitySlug, ite
   return {
     value,
     level: Math.max(...pokemon.map((item) => Number(item.level))),
-    boss: { name: spec.boss, pokemon, ...(teams ? { teams } : {}), ...(spec.cap ? { levelCap: spec.cap } : {}) },
+    boss: {
+      name: spec.boss,
+      pokemon,
+      ...(teams ? { teams } : {}),
+      ...(spec.cap ? { levelCap: spec.cap } : {}),
+      ...(BOUNDLESS_SPRITES[spec.boss] ? { sprite: BOUNDLESS_SPRITES[spec.boss] } : {}),
+      ...(BOUNDLESS_IMAGES.includes(spec.boss) ? { image: boundlessImage(spec.boss) } : {}),
+    },
     step: { type: "gym", name: placeName.get(place) ?? spec.boss, value, group: spec.group, boss: spec.boss },
   };
 }

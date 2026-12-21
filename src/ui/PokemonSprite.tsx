@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchPokemon, formatPokemonName, getPokemonSpriteUrl, getSpriteUrl } from "../data/pokeapi";
+import { fetchPokemon, formatPokemonName, getPokemonSpriteUrl, getSpriteUrl, rememberSpriteUrl } from "../data/pokeapi";
 
 interface PokemonSpriteProps {
   pokemon: number | string;
@@ -23,7 +23,11 @@ export function PokemonSprite({ pokemon, className = "", alt, fallback = "?" }: 
       return;
     }
     fetchPokemon(pokemon)
-      .then((data) => setSrc(getSpriteUrl(data)))
+      .then((data) => {
+        const url = getSpriteUrl(data);
+        if (url && typeof pokemon === "string") rememberSpriteUrl(pokemon.toLowerCase().trim().replace(/[ _]+/g, "-").replace(/[^a-z0-9-]/g, ""), url);
+        setSrc(url);
+      })
       .catch(() => setFailed(true));
   }
 

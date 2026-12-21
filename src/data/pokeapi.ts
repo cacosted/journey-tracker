@@ -1,9 +1,29 @@
 import { fangameSprite, isFangameOnly } from "./fangameSprites";
+import { showdownSpriteName } from "./showdown";
 import { KNOWN_POKEMON, normalize, pokemonSearchText } from "../lib/names";
 import type { Encounter, PokeApiPokemon } from "./types";
 
 const CACHE_KEY = "journey-tracker.pokemon-cache";
 const POKEMON_LIST_KEY = "journey-tracker.pokemon-list";
+const SPRITE_URLS_KEY = "journey-tracker.sprite-urls";
+
+// Sprites found through PokéAPI after Showdown had none, by name: next time they load at once.
+const spriteUrls: Record<string, string> = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(SPRITE_URLS_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+})();
+
+export function rememberSpriteUrl(pokemon: string, url: string): void {
+  spriteUrls[pokemon] = url;
+  try {
+    localStorage.setItem(SPRITE_URLS_KEY, JSON.stringify(spriteUrls));
+  } catch {
+    // Storage can be unavailable in private mode.
+  }
+}
 
 function getCache(): Map<number, PokeApiPokemon> {
   try {
@@ -46,7 +66,7 @@ export function getPokemonSpriteUrl(pokemon: number | string): string {
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${pokemon}.gif`;
   }
   const slug = pokemon.toLowerCase().trim().replace(/[ _]+/g, "-").replace(/[^a-z0-9-]/g, "");
-  return `https://play.pokemonshowdown.com/sprites/gen5/${slug}.png`;
+  return spriteUrls[slug] ?? `https://play.pokemonshowdown.com/sprites/gen5/${showdownSpriteName(slug)}.png`;
 }
 
 export function getSpriteUrl(pokemon: PokeApiPokemon | undefined): string {

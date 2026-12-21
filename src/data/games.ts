@@ -33,6 +33,10 @@ interface ReferenceBoss {
   levelCap?: number;
   /** Ids this boss had in older data, so runs that beat it still count it. */
   aliases?: string[];
+  /** The trainer's Showdown sprite, when it isn't named after the boss (fangames). */
+  sprite?: string;
+  /** The trainer's picture, under the app's base URL (fangames). */
+  image?: string;
   /** Every team the battle can have, when it has several (fangames); `pokemon` is the first. */
   teams?: { label: { pokemon?: string; levels: string }; pokemon: ReferenceBossPokemon[] }[];
   speciality?: string;
@@ -199,8 +203,12 @@ function makeGame(definition: GameDefinition): Game {
       gameLevelCap: data?.levelCap,
       teams: data?.teams?.map((option) => ({ label: option.label, team: option.pokemon.map(toBossPokemon) })),
       aliases: data?.aliases?.map((value) => `${definition.slug}-boss-${value}`),
-      trainerSprite: slugify(data?.name ?? entry.boss ?? "").replace(/-/g, ""),
-      image: image?.src?.startsWith("/leaders/") ? `/trainers${image.src}.webp` : undefined,
+      trainerSprite: data?.sprite ?? slugify(data?.name ?? entry.boss ?? "").replace(/-/g, ""),
+      image: image?.src?.startsWith("/leaders/")
+        ? `/trainers${image.src}.webp`
+        : typeof data?.image === "string"
+          ? `${import.meta.env.BASE_URL}${data.image}`
+          : undefined,
       spriteCredit: image?.author,
       speciality: data?.speciality,
       team,
