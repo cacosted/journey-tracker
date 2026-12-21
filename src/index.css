@@ -291,15 +291,23 @@ form legend { padding: 0 8px; font-family: var(--font-pixel); }
 .icon-action { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 34px; padding: 3px 5px; border: 2px solid var(--outline); background: var(--surface); color: var(--text); cursor: pointer; font-family: var(--font-pixel); font-size: .7rem; line-height: 1; }
 .icon-action:hover { background: var(--surface-3); }
 .capture-action { background: var(--amber); }
-.evolve-action { background: var(--grass); color: #111516; font-size: .52rem; }
+.evolve-action { background: var(--grass); color: #111516; }
+.evolve-action:hover { background: color-mix(in srgb, var(--grass) 80%, #000); }
+.action-icon { display: block; }
 .faint-action { background: var(--status-dead); color: #fff; }
 .faint-action:hover { background: color-mix(in srgb, var(--status-dead) 80%, #000); }
 /* Instant labels on the icon buttons (the browser's own title tooltip takes a second to show). */
 .icon-action[data-tip] { position: relative; }
 .icon-action[data-tip]:hover::after, .icon-action[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 80; padding: 4px 7px; border: 2px solid var(--outline); background: var(--text); color: var(--surface); box-shadow: var(--shadow-sm); font-family: var(--font-body); font-size: .74rem; font-weight: 800; line-height: 1.2; white-space: nowrap; pointer-events: none; }
-.team-action { position: relative; background: var(--cyan); }
-.team-action b { position: absolute; top: -5px; right: -4px; display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--outline); background: var(--surface); font-size: .75rem; }
-.team-action.selected { background: var(--surface-3); }
+.team-action { position: relative; background: var(--surface); color: var(--text); }
+/* The badge says what a click does: + adds to the team; in the team it shows ✓, and − on hover. */
+.team-badge { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--outline); border-radius: 50%; background: var(--status-caught); color: #111516; font-family: var(--font-body); font-size: .8rem; font-weight: 900; line-height: 1; }
+.team-badge::before { content: "+"; }
+.team-action.selected { background: var(--cyan); color: #111516; }
+.team-action.selected .team-badge { background: #fff; color: #111516; }
+.team-action.selected .team-badge::before { content: "✓"; font-size: .62rem; }
+.team-action.selected:hover .team-badge, .team-action.selected:focus-visible .team-badge { background: var(--status-dead); color: #fff; }
+.team-action.selected:hover .team-badge::before, .team-action.selected:focus-visible .team-badge::before { content: "−"; font-size: .8rem; }
 .menu-action { min-width: 25px; border-color: transparent; background: transparent; font-size: 1.2rem; }
 .context-menu-wrap { position: relative; }
 .context-menu { position: absolute; top: calc(100% + 5px); right: 0; z-index: 70; width: 195px; padding: 6px; border: 3px solid var(--outline); background: var(--surface); box-shadow: var(--shadow); }

@@ -6,6 +6,7 @@ import { useLanguage, useT } from "../lib/language";
 import { placeName, pokemonName } from "../lib/names";
 import type { Encounter, PokemonStatus, Route, RunSettings } from "../data/types";
 import { EvolutionDialog } from "./EvolutionDialog";
+import { EvolveIcon, SkullIcon, TeamIcon } from "../ui/ActionIcons";
 import { PokemonCombobox } from "./PokemonCombobox";
 
 interface EncounterRowProps {
@@ -105,8 +106,8 @@ export function EncounterRow({
       <div className="encounter-actions">
         {encounter && !encounter.status && <button type="button" className="icon-action capture-action" data-tip={t("Marcar atrapado", "Mark as caught")} aria-label={t("Marcar atrapado", "Mark as caught")} onClick={() => onPatch({ status: "alive", caught: true })}><span className="mini-pokeball" /></button>}
         {encounter && encounter.status !== "dead" && encounter.status !== "missed" && <button type="button" className="icon-action faint-action" data-tip={t("Marcar muerto (debilitado)", "Mark as fainted")} aria-label={t("Marcar muerto", "Mark as fainted")} onClick={() => onPatch({ status: "dead", caught: false })}><SkullIcon /></button>}
-        {encounter && (!encounter.status || available) && <button type="button" className="icon-action evolve-action" data-tip={t("Evolucionar", "Evolve")} aria-label={t("Evolucionar", "Evolve")} onClick={() => setDialog("evolve")}>EVO</button>}
-        {encounter && available && (!teamFull || inTeam) && <button type="button" className={`icon-action team-action ${inTeam ? "selected" : ""}`} data-tip={inTeam ? t("Quitar del equipo", "Remove from the team") : t("Añadir al equipo", "Add to the team")} aria-label={inTeam ? t("Quitar del equipo", "Remove from the team") : t("Añadir al equipo", "Add to the team")} onClick={onToggleTeam}><span className="mini-pokeball" /><b>{inTeam ? "−" : "+"}</b></button>}
+        {encounter && (!encounter.status || available) && <button type="button" className="icon-action evolve-action" data-tip={t("Evolucionar", "Evolve")} aria-label={t("Evolucionar", "Evolve")} onClick={() => setDialog("evolve")}><EvolveIcon /></button>}
+        {encounter && available && (!teamFull || inTeam) && <button type="button" className={`icon-action team-action ${inTeam ? "selected" : ""}`} data-tip={inTeam ? t("Quitar del equipo", "Remove from the team") : t("Añadir al equipo", "Add to the team")} aria-label={inTeam ? t("Quitar del equipo", "Remove from the team") : t("Añadir al equipo", "Add to the team")} onClick={onToggleTeam}><TeamIcon inTeam={inTeam} /><b className="team-badge" aria-hidden="true" /></button>}
         <div className="context-menu-wrap">
           <button type="button" className="icon-action menu-action" data-tip={t("Más opciones", "More options")} aria-label={t(`Opciones de ${name}`, `${name} options`)} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>⋮</button>
           {menuOpen && (
@@ -136,18 +137,5 @@ export function EncounterRow({
         />
       )}
     </div>
-  );
-}
-
-// A pixel skull: fainted.
-function SkullIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shapeRendering="crispEdges">
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        d="M4 1h8v1h2v2h1v6h-1v2h-2v3H4v-3H2v-2H1V4h1V2h2zM4 6h3v3H4zM9 6h3v3H9zM7 9h2v2H7zM6 13h1v2H6zM9 13h1v2H9z"
-      />
-    </svg>
   );
 }
