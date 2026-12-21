@@ -186,6 +186,8 @@ function BossEditor({ boss, game, onSave, onCancel }: { boss?: Boss; game: Game;
         type: data.get("type") as Boss["type"],
         speciality: String(data.get("speciality") ?? "").trim() || undefined,
         levelCap: levels.length ? Math.max(...levels) : undefined,
+        // The edited team is the battle's own: the game's other teams no longer apply.
+        teams: undefined,
       });
     }}>
       <h3>{boss ? t(`Editar ${boss.name}`, `Edit ${boss.name}`) : t("Nuevo combate", "New battle")}</h3>

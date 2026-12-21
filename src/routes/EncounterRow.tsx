@@ -89,7 +89,7 @@ export function EncounterRow({
         />
       )}
 
-      <div className="select-wrap">
+      <div className="select-wrap status-select">
         <select
           aria-label={`${name}: ${t("estado", "status")}`}
           value={encounter?.status ?? ""}

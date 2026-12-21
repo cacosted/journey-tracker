@@ -46,6 +46,14 @@ export interface BossPokemon {
   item?: string;
   starter?: "fire" | "water" | "grass";
   tera?: string;
+  /** Other Pokémon this one can be, when the battle's versions differ in only one or two. */
+  alternatives?: BossPokemon[];
+}
+
+export interface BossTeamOption {
+  /** What tells the team apart: its lead Pokémon, else its levels. */
+  label: { pokemon?: string; levels: string };
+  team: BossPokemon[];
 }
 
 export interface Boss {
@@ -59,6 +67,8 @@ export interface Boss {
   gameLevelCap?: number;
   /** Ids this boss had in older data: runs that beat it under one of them still count it. */
   aliases?: string[];
+  /** Every team the battle can have, when it has several; `team` is the first. */
+  teams?: BossTeamOption[];
   trainerSprite?: string;
   image?: string;
   spriteCredit?: string;
@@ -141,6 +151,8 @@ export interface Run {
   updatedAt: number;
   encounters: Encounter[];
   defeatedBosses: string[];
+  /** The team picked for bosses that have several (index into Boss.teams; 0 by default). */
+  bossTeams?: Record<string, number>;
   teamIds?: string[];
   starterType?: "fire" | "water" | "grass";
   hiddenRouteIds?: string[];

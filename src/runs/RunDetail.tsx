@@ -248,7 +248,7 @@ export function RunDetail() {
 
             <div className="journey-list">
               {filteredSteps.map((step) => {
-                if (step.kind === "boss") return <BossRow key={step.item.id} boss={step.item} defeated={run.defeatedBosses.includes(step.item.id)} showLevelCap={settings.levelCaps} starterType={run.starterType} onToggleDefeated={() => toggleBoss(step.item.id)} />;
+                if (step.kind === "boss") return <BossRow key={step.item.id} boss={step.item} defeated={run.defeatedBosses.includes(step.item.id)} showLevelCap={settings.levelCaps} starterType={run.starterType} teamIndex={run.bossTeams?.[step.item.id] ?? 0} onSelectTeam={(index) => updateRun({ ...run, bossTeams: { ...run.bossTeams, [step.item.id]: index } })} onToggleDefeated={() => toggleBoss(step.item.id)} />;
                 const route = step.item;
                 const encounter = run.encounters.find((item) => item.routeId === route.id);
                 const pokemon = encounter ? getPokemonKey(encounter) : undefined;

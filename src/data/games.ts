@@ -19,8 +19,12 @@ interface ReferenceBossPokemon {
   moves?: string[];
   ability?: string;
   item?: string;
+  /** The held item, as nuzlocke.data and the fangames write it. */
+  held?: string;
   starter?: "fire" | "water" | "grass";
   tera?: string;
+  /** Other Pokémon this one can be (fangames whose versions of a team differ in one or two). */
+  alternatives?: ReferenceBossPokemon[];
 }
 
 interface ReferenceBoss {
@@ -29,6 +33,8 @@ interface ReferenceBoss {
   levelCap?: number;
   /** Ids this boss had in older data, so runs that beat it still count it. */
   aliases?: string[];
+  /** Every team the battle can have, when it has several (fangames); `pokemon` is the first. */
+  teams?: { label: { pokemon?: string; levels: string }; pokemon: ReferenceBossPokemon[] }[];
   speciality?: string;
   img?: { src?: string; author?: string } | string;
   pokemon: ReferenceBossPokemon[];
@@ -171,15 +177,17 @@ function makeGame(definition: GameDefinition): Game {
 
     const data = entry.value ? league[entry.value] : undefined;
     const image = typeof data?.img === "object" ? data.img : undefined;
-    const team: BossPokemon[] = (data?.pokemon ?? []).map((member) => ({
+    const toBossPokemon = (member: ReferenceBossPokemon): BossPokemon => ({
       pokemonName: member.name,
       level: Number(member.level) || 0,
       moves: member.moves ?? [],
       ability: member.ability,
-      item: member.item,
+      item: member.item ?? member.held,
       starter: member.starter,
       tera: member.tera,
-    }));
+      alternatives: member.alternatives?.map(toBossPokemon),
+    });
+    const team: BossPokemon[] = (data?.pokemon ?? []).map(toBossPokemon);
     const levels = team.map((member) => member.level).filter((level) => level > 0);
     const boss: Boss = {
       id: `${definition.slug}-boss-${entry.value ?? slugify(entry.boss ?? entry.name)}`,
@@ -189,6 +197,7 @@ function makeGame(definition: GameDefinition): Game {
       order,
       levelCap: data?.levelCap ?? (levels.length ? Math.max(...levels) : undefined),
       gameLevelCap: data?.levelCap,
+      teams: data?.teams?.map((option) => ({ label: option.label, team: option.pokemon.map(toBossPokemon) })),
       aliases: data?.aliases?.map((value) => `${definition.slug}-boss-${value}`),
       trainerSprite: slugify(data?.name ?? entry.boss ?? "").replace(/-/g, ""),
       image: image?.src?.startsWith("/leaders/") ? `/trainers${image.src}.webp` : undefined,
