@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { fetchEvolutionOptions, getPokemonKey } from "../data/pokeapi";
+import { getPokemonKey } from "../data/pokeapi";
 import { natureName } from "../data/natures";
 import { useLanguage, useT } from "../lib/language";
 import { normalize, placeName, placeSearchText, pokemonName, pokemonSearchText } from "../lib/names";
 import { isAvailableStatus } from "../data/statuses";
 import type { Encounter, Route } from "../data/types";
+import { EvolutionDialog } from "../routes/EvolutionDialog";
 import { PokemonSprite } from "../ui/PokemonSprite";
 
 interface BoxViewProps {
@@ -14,9 +15,10 @@ interface BoxViewProps {
   onPatch: (encounterId: string, patch: Partial<Encounter>) => void;
   onToggleTeam: (encounterId: string) => void;
   onEvolve: (encounterId: string, pokemon: string) => void;
+  onDevolve: (encounterId: string, pokemon: string) => void;
 }
 
-export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, onEvolve }: BoxViewProps) {
+export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, onEvolve, onDevolve }: BoxViewProps) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("caught");
   const [minimal, setMinimal] = useState(false);
@@ -51,7 +53,7 @@ export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, on
       {sorted.length === 0 ? <div className="empty-state"><p>{available.length ? t("No hay Pokémon que coincidan con la búsqueda.", "No Pokémon match the search.") : t("Tu Box está vacía. Registra y marca un encuentro como atrapado.", "Your Box is empty. Log an encounter and mark it as caught.")}</p></div> : (
         <div className={`box-grid ${minimal ? "minimal" : ""}`}>
           {sorted.map((encounter) => (
-            <BoxCard key={encounter.id} encounter={encounter} route={routes.find((route) => route.id === encounter.routeId)} inTeam={teamIds.includes(encounter.id)} teamFull={teamIds.length >= 6} minimal={minimal} onPatch={(patch) => onPatch(encounter.id, patch)} onToggleTeam={() => onToggleTeam(encounter.id)} onEvolve={(pokemon) => onEvolve(encounter.id, pokemon)} />
+            <BoxCard key={encounter.id} encounter={encounter} route={routes.find((route) => route.id === encounter.routeId)} inTeam={teamIds.includes(encounter.id)} teamFull={teamIds.length >= 6} minimal={minimal} onPatch={(patch) => onPatch(encounter.id, patch)} onToggleTeam={() => onToggleTeam(encounter.id)} onEvolve={(pokemon) => onEvolve(encounter.id, pokemon)} onDevolve={(pokemon) => onDevolve(encounter.id, pokemon)} />
           ))}
         </div>
       )}
@@ -59,7 +61,7 @@ export function BoxView({ encounters, routes, teamIds, onPatch, onToggleTeam, on
   );
 }
 
-function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggleTeam, onEvolve }: {
+function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggleTeam, onEvolve, onDevolve }: {
   encounter: Encounter;
   route?: Route;
   inTeam: boolean;
@@ -68,17 +70,12 @@ function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggl
   onPatch: (patch: Partial<Encounter>) => void;
   onToggleTeam: () => void;
   onEvolve: (pokemon: string) => void;
+  onDevolve: (pokemon: string) => void;
 }) {
   const pokemon = getPokemonKey(encounter);
   const t = useT();
   const language = useLanguage();
-  const [evolutions, setEvolutions] = useState<string[]>([]);
-
-  async function evolve() {
-    const options = await fetchEvolutionOptions(pokemon);
-    if (options.length === 1) onEvolve(options[0]);
-    if (options.length > 1) setEvolutions(options);
-  }
+  const [dialog, setDialog] = useState<"evolve" | "devolve" | null>(null);
 
   return (
     <article className={`box-card ${inTeam ? "in-team" : ""}`}>
@@ -89,11 +86,25 @@ function BoxCard({ encounter, route, inTeam, teamFull, minimal, onPatch, onToggl
       {!minimal && <><p className="box-nature">{encounter.nature ? natureName(encounter.nature, language) : t("Sin naturaleza", "No nature")}</p><p className="box-location">{route ? placeName(route.name, language) : t("Ubicación desconocida", "Unknown location")}</p></>}
       <div className="box-actions">
         <button type="button" className={`button tiny ${inTeam ? "primary" : ""}`} disabled={!inTeam && teamFull} onClick={onToggleTeam}>{inTeam ? t("Quitar", "Remove") : t("Al equipo", "To the team")}</button>
-        <button type="button" className="button tiny" onClick={evolve}>{t("Evolucionar", "Evolve")}</button>
+        <button type="button" className="button tiny" onClick={() => setDialog("evolve")}>{t("Evolucionar", "Evolve")}</button>
+        {encounter.evolvedFrom?.length ? <button type="button" className="button tiny" onClick={() => setDialog("devolve")}>{t("Devolucionar", "Devolve")}</button> : null}
         <button type="button" className="button tiny danger" onClick={() => onPatch({ status: "dead", caught: false })}>{t("Muerto", "Fainted")}</button>
         <button type="button" className="button tiny" onClick={() => onPatch({ status: "released", caught: false })}>{t("Liberar", "Release")}</button>
       </div>
-      {evolutions.length > 0 && <div className="box-evolutions">{evolutions.map((option) => <button type="button" key={option} onClick={() => { onEvolve(option); setEvolutions([]); }}><PokemonSprite pokemon={option} />{pokemonName(option, language)}</button>)}</div>}
+      {dialog && (
+        <EvolutionDialog
+          pokemon={pokemon}
+          nickname={encounter.nickname}
+          mode={dialog}
+          previous={dialog === "devolve" ? encounter.evolvedFrom?.[encounter.evolvedFrom.length - 1] : undefined}
+          onConfirm={(target) => {
+            if (dialog === "evolve") onEvolve(target);
+            else onDevolve(target);
+            setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </article>
   );
 }

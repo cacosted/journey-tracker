@@ -23,6 +23,8 @@ export interface Encounter {
   status?: PokemonStatus;
   nature?: string;
   caught: boolean;
+  /** The forms it had before evolving, oldest first: devolving goes back to the last one. */
+  evolvedFrom?: string[];
   notes?: string;
   death?: DeathDetails;
 }

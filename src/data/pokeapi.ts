@@ -186,6 +186,18 @@ export async function fetchEvolutionOptions(pokemon: number | string): Promise<s
   }
 }
 
+/** The species this one evolves from, if any. */
+export async function fetchPreEvolution(pokemon: number | string): Promise<string | null> {
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${String(pokemon).toLowerCase()}`);
+    if (!response.ok) return null;
+    const species = (await response.json()) as { evolves_from_species: { name: string } | null };
+    return species.evolves_from_species?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchEvolutionNext(pokemon: number | string): Promise<string | null> {
   return (await fetchEvolutionOptions(pokemon))[0] ?? null;
 }

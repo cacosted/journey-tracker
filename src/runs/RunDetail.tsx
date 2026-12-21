@@ -122,7 +122,24 @@ export function RunDetail() {
   function evolveEncounter(encounterId: string, pokemonName: string) {
     const encounter = run!.encounters.find((item) => item.id === encounterId);
     if (!encounter) return;
-    updateRun({ ...run!, encounters: run!.encounters.map((item) => item.id === encounterId ? { ...item, pokemonId: 0, pokemonName } : item) });
+    const previous = getPokemonKey(encounter);
+    updateRun({
+      ...run!,
+      encounters: run!.encounters.map((item) => item.id === encounterId ? { ...item, pokemonId: 0, pokemonName, evolvedFrom: [...(item.evolvedFrom ?? []), previous] } : item),
+    });
+  }
+
+  function devolveEncounter(encounterId: string, pokemonName: string) {
+    const encounter = run!.encounters.find((item) => item.id === encounterId);
+    if (!encounter) return;
+    // Back to the form it had before its last evolution; a pre-evolution it never had in this run
+    // (caught already evolved) leaves the history as it is.
+    const history = encounter.evolvedFrom ?? [];
+    const evolvedFrom = history[history.length - 1] === pokemonName ? history.slice(0, -1) : history;
+    updateRun({
+      ...run!,
+      encounters: run!.encounters.map((item) => item.id === encounterId ? { ...item, pokemonId: 0, pokemonName, evolvedFrom: evolvedFrom.length ? evolvedFrom : undefined } : item),
+    });
   }
 
   function toggleBoss(bossId: string) {
@@ -253,13 +270,13 @@ export function RunDetail() {
                 const encounter = run.encounters.find((item) => item.routeId === route.id);
                 const pokemon = encounter ? getPokemonKey(encounter) : undefined;
                 const dupe = Boolean(encounter && run.rules.dupesClause && run.encounters.some((item) => item.id !== encounter.id && getPokemonKey(item) === pokemon));
-                return <EncounterRow key={route.id} route={route} ownPokemon={game.ownPokemon} encounter={encounter} inTeam={encounter ? teamIds.includes(encounter.id) : false} teamFull={teamIds.length >= 6} dupe={dupe} settings={settings} starterType={run.starterType} onSelect={(pokemonName) => selectPokemon(route, pokemonName)} onPatch={(patch) => patchEncounter(route.id, patch)} onToggleTeam={() => encounter && toggleTeam(encounter.id)} onClear={() => clearEncounter(route.id)} onAddRoute={() => addCustomRoute(route.order)} onHide={() => hideRoute(route)} onStarterType={(starterType) => updateRun({ ...run, starterType })} />;
+                return <EncounterRow key={route.id} route={route} ownPokemon={game.ownPokemon} encounter={encounter} inTeam={encounter ? teamIds.includes(encounter.id) : false} teamFull={teamIds.length >= 6} dupe={dupe} settings={settings} starterType={run.starterType} onSelect={(pokemonName) => selectPokemon(route, pokemonName)} onEvolve={(pokemonName) => encounter && evolveEncounter(encounter.id, pokemonName)} onDevolve={(pokemonName) => encounter && devolveEncounter(encounter.id, pokemonName)} onPatch={(patch) => patchEncounter(route.id, patch)} onToggleTeam={() => encounter && toggleTeam(encounter.id)} onClear={() => clearEncounter(route.id)} onAddRoute={() => addCustomRoute(route.order)} onHide={() => hideRoute(route)} onStarterType={(starterType) => updateRun({ ...run, starterType })} />;
               })}
             </div>
           </>
         )}
 
-        {activeTab === "box" && <BoxView encounters={run.encounters} routes={allRoutes} teamIds={teamIds} onPatch={patchEncounterById} onToggleTeam={toggleTeam} onEvolve={evolveEncounter} />}
+        {activeTab === "box" && <BoxView encounters={run.encounters} routes={allRoutes} teamIds={teamIds} onPatch={patchEncounterById} onToggleTeam={toggleTeam} onEvolve={evolveEncounter} onDevolve={devolveEncounter} />}
         {activeTab === "grave" && <GraveView encounters={run.encounters} routes={allRoutes} onRevive={(id) => patchEncounterById(id, { status: "alive", caught: true })} onEdit={(id, previous) => { const notes = window.prompt(t("Epitafio", "Epitaph"), previous); if (notes !== null) patchEncounterById(id, { death: { notes } }); }} />}
       </main>
 

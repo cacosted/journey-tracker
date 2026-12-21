@@ -292,6 +292,11 @@ form legend { padding: 0 8px; font-family: var(--font-pixel); }
 .icon-action:hover { background: var(--surface-3); }
 .capture-action { background: var(--amber); }
 .evolve-action { background: var(--grass); color: #111516; font-size: .52rem; }
+.faint-action { background: var(--status-dead); color: #fff; }
+.faint-action:hover { background: color-mix(in srgb, var(--status-dead) 80%, #000); }
+/* Instant labels on the icon buttons (the browser's own title tooltip takes a second to show). */
+.icon-action[data-tip] { position: relative; }
+.icon-action[data-tip]:hover::after, .icon-action[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 80; padding: 4px 7px; border: 2px solid var(--outline); background: var(--text); color: var(--surface); box-shadow: var(--shadow-sm); font-family: var(--font-body); font-size: .74rem; font-weight: 800; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 .team-action { position: relative; background: var(--cyan); }
 .team-action b { position: absolute; top: -5px; right: -4px; display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--outline); background: var(--surface); font-size: .75rem; }
 .team-action.selected { background: var(--surface-3); }
@@ -373,9 +378,6 @@ form legend { padding: 0 8px; font-family: var(--font-pixel); }
 .box-grid.minimal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .box-grid.minimal .box-card { padding: 16px 8px 10px; }
 .box-grid.minimal .box-card > .pokemon-sprite, .box-grid.minimal .box-card > .pokemon-sprite-fallback { width: 64px; height: 64px; }
-.box-evolutions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; }
-.box-evolutions button { border: 1px solid var(--outline); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: .65rem; }
-.box-evolutions .pokemon-sprite { width: 36px; height: 36px; margin: auto; }
 
 .grave-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 30px; }
 .grave-card { padding: 0 16px 18px; border: 3px solid var(--outline); background: var(--surface); box-shadow: var(--shadow); text-align: center; }
@@ -395,8 +397,21 @@ form legend { padding: 0 8px; font-family: var(--font-pixel); }
 .modal-body { display: grid; gap: 14px; }
 .modal-body label { font-weight: 750; }
 .evolution-modal { text-align: center; }
-.evolution-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0; }
-.evolution-options .pokemon-sprite { width: 60px; height: 60px; }
+.evolution-modal h2 { margin: 0 0 14px; font-size: 1.1rem; }
+.evolution-preview { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 14px; }
+.evolution-from { display: flex; flex-direction: column; align-items: center; margin: 0; }
+.evolution-from .pokemon-sprite, .evolution-from .pokemon-sprite-fallback, .evolution-target .pokemon-sprite, .evolution-target .pokemon-sprite-fallback { width: 84px; height: 84px; }
+.evolution-from figcaption, .evolution-target span { font-weight: 800; font-size: .85rem; }
+.evolution-arrow { font-size: 1.6rem; color: var(--good); animation: evolution-arrow 1s ease-in-out infinite alternate; }
+.evolution-preview.devolve .evolution-arrow { color: var(--amber); }
+@keyframes evolution-arrow { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+.evolution-targets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; }
+.evolution-target { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; border: 2px solid var(--outline); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.evolution-target.selected { background: color-mix(in srgb, var(--grass) 45%, var(--surface)); box-shadow: var(--shadow-sm); }
+.evolution-preview.devolve .evolution-target.selected { background: color-mix(in srgb, var(--amber) 45%, var(--surface)); }
+.evolution-note { margin: 6px 0; color: var(--text-soft); font-size: .82rem; }
+.evolution-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .evolution-arrow { animation: none; } }
 .run-footer { padding: 18px; border-top: 3px solid var(--outline); background: var(--surface); color: var(--text-soft); text-align: center; font-size: .75rem; }
 .run-missing { display: grid; place-items: center; min-height: 100vh; padding: 30px; text-align: center; }
 
